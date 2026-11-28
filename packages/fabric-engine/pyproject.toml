@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "navic-fabric-engine"
+version = "0.3.0"
+description = "NAVIC geometry-driven fabric requirement calculator and grainline-safe cutting layout marker (LGPL-3.0-or-later)"
+requires-python = ">=3.12"
+license = "LGPL-3.0-or-later"
+dependencies = [
+    "shapely>=2.0.6,<3.0.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["navic_fabric*"]

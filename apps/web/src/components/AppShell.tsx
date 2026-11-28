@@ -7,9 +7,10 @@ import { LogOut, Ruler, Scissors, Settings, ShieldCheck, SlidersHorizontal, User
 import { useAuth } from "./AuthContext";
 
 const NAV_ITEMS = [
+  { href: "/studio", label: "Cut & Stitch", icon: Scissors },
   { href: "/customers", label: "Customers", icon: Users },
   { href: "/custom-fields", label: "Custom Fields", icon: SlidersHorizontal },
-  { href: "/settings", label: "Profile & Audit", icon: Settings },
+  { href: "/settings", label: "Profile", icon: Settings },
 ];
 
 export function AppShell({
@@ -138,7 +139,7 @@ export function AppShell({
           aria-label="Mobile Navigation"
           className="fixed bottom-0 left-0 right-0 z-30 border-t border-linen-300 bg-white/95 backdrop-blur md:hidden"
         >
-          <div className="grid grid-cols-3">
+          <div className="grid grid-cols-4">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = pathname.startsWith(item.href);

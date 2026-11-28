@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "master-tailor-api"
-version = "0.2.0"
-description = "AI Virtual Master Tailor — FastAPI backend (Phase 2: Auth, RBAC, Customer & Measurement Studio)"
+version = "0.3.0"
+description = "NAVIC Virtual Master Tailor — FastAPI backend (Auth, RBAC, Measurement Studio, Pattern & Cutting Studio)"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0,<1.0.0",
@@ -20,6 +20,9 @@ dependencies = [
     "argon2-cffi>=23.1.0,<25.0.0",
     "defusedxml>=0.7.1,<1.0.0",
     "python-multipart>=0.0.12,<1.0.0",
+    "shapely>=2.0.6,<3.0.0",
+    "numpy>=2.1.0,<3.0.0",
+    "reportlab>=4.2.5,<5.0.0",
 ]
 
 [project.optional-dependencies]

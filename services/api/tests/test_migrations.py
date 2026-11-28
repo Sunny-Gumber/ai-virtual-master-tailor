@@ -17,6 +17,7 @@ def test_alembic_upgrade_downgrade_roundtrip(pg_engine):
         "measurement_history",
         "custom_field_definitions",
         "audit_logs",
+        "pattern_runs",
     }
 
     # Ensure upgraded state has all expected tables & separated measurement columns

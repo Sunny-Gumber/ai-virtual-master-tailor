@@ -275,4 +275,43 @@ export const api = {
   listMyAuditLogs(limit = 50) {
     return apiFetch<AuditLogEntry[]>(`/audit-logs/me?limit=${limit}`);
   },
+
+  // Cut & Stitch Studio
+  getStudioGarments() {
+    return apiFetch<{
+      garments: import("./types").GarmentCatalogItem[];
+      fabric_types: import("./types").FabricTypeOption[];
+      standard_fabric_widths_in: number[];
+    }>("/studio/garments", {}, { auth: false });
+  },
+
+  generateStudioPackage(payload: Record<string, unknown>) {
+    return apiFetch<import("./types").StudioGenerateResponse>("/studio/generate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async downloadStudioPdf(payload: Record<string, unknown>, filename: string): Promise<void> {
+    const { accessToken } = getStoredTokens();
+    const resp = await fetch(`${API_BASE}/studio/export-pdf`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok) {
+      const { msg, detail } = await parseErrorMessage(resp);
+      throw new ApiError(msg, resp.status, detail);
+    }
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
 };

@@ -159,3 +159,112 @@ export interface AuditLogEntry {
   metadata_json: Record<string, unknown>;
   created_at: string;
 }
+
+export interface GarmentCatalogItem {
+  code: string;
+  name: string;
+  hindi_name: string;
+  category: string;
+  difficulty: string;
+  description: string;
+  method_reference: string;
+  required_measurements: string[];
+  optional_measurements: string[];
+  supported_options: string[];
+  estimated_time_minutes: number;
+}
+
+export interface FabricTypeOption {
+  code: string;
+  label: string;
+  shrinkage_pct: number;
+  recommended_needle: string;
+  beginner_tip: string;
+}
+
+export interface GeneratedPatternPiece {
+  piece_code: string;
+  name: string;
+  fabric_role: string;
+  cut_quantity: number;
+  cut_on_fold: boolean;
+  mirror_pair: boolean;
+  cut_instruction: string;
+  width_display: string;
+  height_display: string;
+  width_mm: number;
+  height_mm: number;
+  notes: string;
+  svg: string;
+}
+
+export interface StudioGenerateResponse {
+  run_id: string | null;
+  customer_name: string;
+  garment_code: string;
+  garment_name: string;
+  formula_version: string;
+  method_reference: string;
+  verification_status: string;
+  unit: UnitCode;
+  qc_report: {
+    passed: boolean;
+    checks: { code: string; status: "pass" | "warning" | "error"; message: string; measured_delta_mm?: number | null }[];
+  };
+  pieces: GeneratedPatternPiece[];
+  formula_audit: {
+    parameter: string;
+    formula: string;
+    value_display: string;
+    value_num: number;
+    explanation: string;
+  }[];
+  chalk_steps: {
+    step_number: number;
+    piece_name: string;
+    action: string;
+    measurement_display: string | null;
+    detail: string;
+  }[];
+  fabric: {
+    fabric_width_inches: number;
+    fabric_width_mm: number;
+    fabric_type: string;
+    fabric_type_label: string;
+    recommended_needle: string;
+    beginner_fabric_tip: string;
+    fold_mode: string;
+    usable_layout_width_mm: number;
+    main_net_metres: number;
+    extra_allowance_metres: number;
+    total_main_metres: number;
+    lining_metres: number;
+    interfacing_metres: number;
+    cutting_wastage_pct: number;
+    cloth_sufficiency: {
+      available_metres: number;
+      required_metres: number;
+      is_sufficient: boolean;
+      delta_metres: number;
+      message: string;
+    } | null;
+    assumptions: string[];
+    warnings: string[];
+    layout_svg: string;
+  };
+  execution_guide: {
+    total_estimated_minutes: number;
+    steps: {
+      step_number: number;
+      stage: string;
+      title: string;
+      instructions: string;
+      tools: string[];
+      estimated_minutes: number;
+      common_mistake: string;
+      checkpoint: string;
+      diagram_svg: string;
+    }[];
+    final_quality_checklist: string[];
+  };
+}

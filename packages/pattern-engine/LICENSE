@@ -1,0 +1,8 @@
+SPDX-License-Identifier: LGPL-3.0-or-later
+
+This standalone library (`packages/pattern-engine`) is licensed under the
+GNU Lesser General Public License v3.0 or later (LGPL-3.0-or-later).
+
+Full verbatim license texts are located in the repository root at:
+  - ../../LICENSES/LGPL-3.0-or-later.txt
+  - ../../LICENSES/GPL-3.0-or-later.txt (required companion per LGPLv3 Section 0)

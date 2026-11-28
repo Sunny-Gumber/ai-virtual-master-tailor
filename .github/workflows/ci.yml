@@ -116,7 +116,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e "./services/api[dev]"
           if [ -d "packages/pattern-engine" ]; then
-            pip install --no-deps -e ./packages/pattern-engine -e ./packages/fabric-engine -e ./packages/pdf-engine
+            pip install --no-deps -e ./packages/pattern-engine -e ./packages/fabric-engine -e ./packages/pdf-engine -e ./packages/knowledge-base
           fi
 
       - name: Run PostgreSQL Alembic migration round-trip
@@ -136,7 +136,7 @@ jobs:
           DATABASE_URL: postgresql+psycopg://tailor:ci_ephemeral_password@localhost:5432/master_tailor_test
           TEST_DATABASE_URL: postgresql+psycopg://tailor:ci_ephemeral_password@localhost:5432/master_tailor_test
         run: |
-          ruff check app tests alembic/versions ../../packages/pattern-engine/navic_patterns ../../packages/fabric-engine/navic_fabric ../../packages/pdf-engine/navic_pdf
+          ruff check app tests alembic/versions ../../packages/pattern-engine/navic_patterns ../../packages/fabric-engine/navic_fabric ../../packages/pdf-engine/navic_pdf ../../packages/knowledge-base/navic_knowledge
           pytest -v
 
       - name: Audit installed Python dependency licenses

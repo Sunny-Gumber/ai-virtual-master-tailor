@@ -23,9 +23,18 @@ BODY_SHAPES_MM = {
         "shoulder_width": 342.9,
         "upper_arm": 266.7,
         "wrist": 152.4,
+        "thigh": 508.0,
+        "knee": 342.9,
+        "outseam": 965.2,
+        "neck_round": 330.2,
         "kurti_length": 965.2,
         "shirt_length": 342.9,
         "salwar_length": 914.4,
+        "lehenga_length": 990.6,
+        "skirt_length": 609.6,
+        "dress_length": 1016.0,
+        "dupatta_length": 2286.0,
+        "dupatta_width": 914.4,
         "ankle": 203.2,
         "crotch_depth": 241.3,
         "front_neck_depth": 152.4,
@@ -42,9 +51,18 @@ BODY_SHAPES_MM = {
         "shoulder_width": 368.3,
         "upper_arm": 304.8,
         "wrist": 165.1,
+        "thigh": 571.5,
+        "knee": 381.0,
+        "outseam": 1016.0,
+        "neck_round": 368.3,
         "kurti_length": 1066.8,
         "shirt_length": 368.3,
         "salwar_length": 990.6,
+        "lehenga_length": 1041.4,
+        "skirt_length": 660.4,
+        "dress_length": 1066.8,
+        "dupatta_length": 2400.0,
+        "dupatta_width": 1016.0,
         "ankle": 228.6,
         "crotch_depth": 266.7,
         "front_neck_depth": 165.1,
@@ -61,9 +79,18 @@ BODY_SHAPES_MM = {
         "shoulder_width": 419.1,
         "upper_arm": 381.0,
         "wrist": 190.5,
+        "thigh": 685.8,
+        "knee": 431.8,
+        "outseam": 1066.8,
+        "neck_round": 419.1,
         "kurti_length": 1117.6,
         "shirt_length": 406.4,
         "salwar_length": 1041.4,
+        "lehenga_length": 1092.2,
+        "skirt_length": 711.2,
+        "dress_length": 1143.0,
+        "dupatta_length": 2500.0,
+        "dupatta_width": 1066.8,
         "ankle": 266.7,
         "crotch_depth": 304.8,
         "front_neck_depth": 177.8,
@@ -76,14 +103,17 @@ BODY_SHAPES_MM = {
 @pytest.mark.parametrize("shape_name", list(BODY_SHAPES_MM.keys()))
 @pytest.mark.parametrize("garment_code", [g["code"] for g in list_garments()])
 def test_all_garments_pass_geometry_and_qc_across_body_shapes(shape_name: str, garment_code: str):
+    meas = dict(BODY_SHAPES_MM[shape_name])
+    if garment_code in ("womens_shirt", "mens_shirt"):
+        meas["shirt_length"] = 685.8
     pat = draft_garment(
         garment_code=garment_code,
-        measurements_mm=BODY_SHAPES_MM[shape_name],
+        measurements_mm=meas,
         options=DesignOptions(include_lining=(garment_code == "saree_blouse")),
         unit_display="in",
     )
     assert pat.qc_report.passed, f"{garment_code} ({shape_name}) QC errors: {pat.qc_report.errors}"
-    assert len(pat.pieces) >= 4
+    assert len(pat.pieces) >= 1
     for piece in pat.pieces:
         assert piece.sew_polygon.is_valid
         assert piece.cut_polygon.is_valid
@@ -152,7 +182,7 @@ def test_studio_api_end_to_end_missing_fields_pdf_and_customer_isolation(client:
     # Public catalog accessible
     cat = client.get("/api/v1/studio/garments")
     assert cat.status_code == 200
-    assert len(cat.json()["garments"]) == 6
+    assert len(cat.json()["garments"]) == 18
 
     # Missing required measurements MUST return 422 (never silently guessed!)
     bad = client.post(

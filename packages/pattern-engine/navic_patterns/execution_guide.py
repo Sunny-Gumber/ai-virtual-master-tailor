@@ -117,7 +117,7 @@ def _diagram_side_slits_hem() -> str:
     )
 
 
-def _diagram_salwar_pleats(pleats_count: int) -> str:
+def _diagram_salwar_pleats(pleats_count: int = 8) -> str:
     return _svg_wrapper(
         "Salwar Belt & Knife Pleats Assembly",
         f"""
@@ -177,6 +177,7 @@ def build_execution_guide(
 ) -> dict:
     """Build a complete Raw Cloth -> Cutting -> Stitching -> QC Execution Guide with exact numbers."""
     u = pattern.unit_display
+    code = pattern.garment_code
     fw_str = fmt_mm(fabric_width_mm, u)
     half_fw_str = fmt_mm(fabric_width_mm / 2.0, u)
     steps: list[ExecutionStep] = []
@@ -371,7 +372,7 @@ def build_execution_guide(
             ]
         )
 
-    else:
+    elif code in ("saree_blouse", "princess_cut_blouse"):
         # Classic 4-Dart Saree Blouse & Princess-Cut Blouse
         is_princess = bool(pattern.extra_metadata.get("is_princess"))
         has_sleeves = bool(pattern.extra_metadata.get("has_sleeves"))
@@ -466,6 +467,391 @@ def build_execution_guide(
                 checkpoint="Plackets overlap smoothly with zero gaps between hooks; shoulders stay securely in place.",
                 diagram_svg=_diagram_side_slits_hem(),
             )
+        )
+
+    elif code == "anarkali_suit":
+        panel_count = int(pattern.extra_metadata.get("panel_count", 12))
+        steps.extend(
+            [
+                ExecutionStep(
+                    step_number=2,
+                    stage="mark_cut",
+                    title=f"Cut Choli Panels & {panel_count} Identical Flared Kalis",
+                    instructions=(
+                        f"Cut Front and Back Choli on fold with 1.5 in side seam allowance. For the {panel_count} kalis, cut one sturdy cardboard/paper kali template first, "
+                        "then alternate kalis head-to-toe along your cloth (unless one-way print/nap is locked) to minimize cloth waste."
+                    ),
+                    tools=("Cardboard template", "Fabric shears", "Tailor's chalk", "Pins"),
+                    estimated_minutes=35,
+                    common_mistake="Stretching the angled bias edges of kalis while handling — stay-stitch the narrow top waist edge of each kali right after cutting.",
+                    checkpoint=f"All {panel_count} kalis match exactly in length and top waist width.",
+                    diagram_svg=_diagram_fold_cloth("Alternate Kalis"),
+                ),
+                ExecutionStep(
+                    step_number=3,
+                    stage="stitch",
+                    title="Prepare Choli Bodice, Necklines, Darts & Shoulders",
+                    instructions=(
+                        "Stitch Front and Back waist darts and press toward center. Finish necklines with shaped facings, clip curves every 1 cm, turn and press crisp. "
+                        "Join Front and Back shoulders at 1/2 in seam allowance."
+                    ),
+                    tools=("Sewing machine", "Steam iron", "Pins"),
+                    estimated_minutes=35,
+                    common_mistake="Forgetting to press darts flat before attaching the flared kali skirt.",
+                    checkpoint="Choli waist circumference matches the combined width of all joined kalis.",
+                    diagram_svg=_diagram_neckline_shoulder(),
+                ),
+                ExecutionStep(
+                    step_number=4,
+                    stage="stitch",
+                    title=f"Join {panel_count // 2} Front Kalis & {panel_count // 2} Back Kalis, Then Attach to Choli",
+                    instructions=(
+                        f"Join {panel_count // 2} kalis together for the Front skirt and {panel_count // 2} kalis for the Back skirt using a steady 1/2 in seam — stitch every kali seam from waist DOWN to hem so grain hangs evenly. "
+                        "Press seams open, then pin and stitch Front skirt to Front choli and Back skirt to Back choli."
+                    ),
+                    tools=("Sewing machine", "Pins", "Steam iron"),
+                    estimated_minutes=45,
+                    common_mistake="Stitching alternating kali seams up vs. down, which causes rippling along bias seams.",
+                    checkpoint="Waist seam lies smooth with zero gathers or tucks; center kali seam aligns cleanly with choli center.",
+                    diagram_svg=_diagram_salwar_pleats(),
+                ),
+                ExecutionStep(
+                    step_number=5,
+                    stage="finish_qc",
+                    title="Set Sleeves, Close Side Seams & Hang Overnight Before Hemming",
+                    instructions=(
+                        "Attach matched sleeves matching Front (1 notch) and Back (2 notches). Close both side seams in one continuous line from sleeve wrist through choli waist down to Anarkali hem. "
+                        "Hang the Anarkali on a hanger for 12–24 hours so bias kali seams relax naturally, trim any tiny uneven dips, and finish hem with rolled fold or gota/lace border."
+                    ),
+                    tools=("Sewing machine", "Hanger", "Chalk & ruler", "Steam iron"),
+                    estimated_minutes=40,
+                    common_mistake="Hemming a bias-paneled Anarkali immediately before letting gravity relax the seams.",
+                    checkpoint="Full flared hem hangs completely level 360° around the floor.",
+                    diagram_svg=_diagram_sleeve_setting(),
+                ),
+            ]
+        )
+
+    elif code == "pakistani_suit":
+        steps.extend(
+            [
+                ExecutionStep(
+                    step_number=2,
+                    stage="mark_cut",
+                    title="Mark & Cut Straight Relaxed Pakistani Kameez & Wide Sleeves",
+                    instructions=(
+                        "Lay Front and Back on lengthwise fold using your generous relaxed measurements (4 in bust ease, minimal waist cinch) and 2 in wide daman hem allowance. "
+                        "Cut wide straight sleeves, leaving extra cuff turn for organza or lace insertion if desired."
+                    ),
+                    tools=("Fabric shears", "L-scale ruler", "Tailor's chalk"),
+                    estimated_minutes=25,
+                    common_mistake="Over-tapering the waist like a fitted kurti — Pakistani suits rely on a crisp straight vertical fall.",
+                    checkpoint="Front armhole is scooped 0.5 in deeper than Back; side-slit (chak) notches align identically.",
+                    diagram_svg=_diagram_fold_cloth("Dashed = Cut Line"),
+                ),
+                ExecutionStep(
+                    step_number=3,
+                    stage="stitch",
+                    title="Finish Neckline Facing, Join Shoulders & Set Wide Sleeves",
+                    instructions=(
+                        "Fuse buckram/interfacing to neck facings, stitch to necklines, clip curves, turn, and press flat. Join shoulders at 1/2 in. "
+                        "Set wide sleeves matching apex notch to shoulder seam."
+                    ),
+                    tools=("Sewing machine", "Steam iron", "Pins"),
+                    estimated_minutes=40,
+                    common_mistake="Pulling delicate lawn/chiffon fabric while stitching curves — use a fresh 70/10 fine needle.",
+                    checkpoint="Neckline and shoulder drape sit flat without puckers.",
+                    diagram_svg=_diagram_neckline_shoulder(),
+                ),
+                ExecutionStep(
+                    step_number=4,
+                    stage="finish_qc",
+                    title="Sew Side Seams, Finish Crisp Straight Chak Slits & Border Daman",
+                    instructions=(
+                        "Stitch side seams down to the hip slit notch, backstitching strongly. Press crisp 1/2 in double-folded side slits (or apply palta/contrast facing tape for authentic Pakistani boutique finish). "
+                        "Fold wide 2 in daman hem and sleeve cuffs cleanly and steam-press."
+                    ),
+                    tools=("Sewing machine", "Steam iron", "Optional lace/palta tape"),
+                    estimated_minutes=35,
+                    common_mistake="Twisting narrow side slits by folding without steam-pressing first.",
+                    checkpoint="Side slits hang razor-straight and parallel without rippling.",
+                    diagram_svg=_diagram_side_slits_hem(),
+                ),
+            ]
+        )
+
+    elif code == "churidar":
+        steps.extend(
+            [
+                ExecutionStep(
+                    step_number=2,
+                    stage="mark_cut",
+                    title="Fold Raw Cloth on True 45° Diagonal Bias & Cut Churidar Legs",
+                    instructions=(
+                        "Fold a square corner diagonally across the cloth so the selvedge edge meets the straight cut crosswise edge — this creates a true 45° bias fold! "
+                        "Align the outer leg edge directly on that diagonal bias fold, mark crotch, knee, ankle, and full churi extension, and cut 2 folded legs. Cut the Waist Belt on STRAIGHT grain."
+                    ),
+                    tools=("Sharp fabric shears", "Long straight ruler", "Tailor's chalk", "Pins"),
+                    estimated_minutes=30,
+                    common_mistake="Cutting a churidar on straight grain instead of 45° bias — straight grain will NOT stretch over knees or drape into tight ankle churis.",
+                    checkpoint="Both legs stretch softly across the knee when pulled horizontally; waist belt stays firm on straight grain.",
+                    diagram_svg=_diagram_fold_cloth("45° Bias Fold"),
+                ),
+                ExecutionStep(
+                    step_number=3,
+                    stage="stitch",
+                    title="Stitch Crotch Seams, Gather Into Straight Waist Belt & Sew Nefa Casing",
+                    instructions=(
+                        "Join Front and Back crotch curves at 1/2 in seam (reinforce with a second parallel stitch row for durability). "
+                        "Form neat small pleats across the front waist so leg top matches the Waist Belt circumference, attach belt, and fold 2 in nefa drawstring casing."
+                    ),
+                    tools=("Sewing machine", "Pins", "Steam iron"),
+                    estimated_minutes=35,
+                    common_mistake="Stretching the bias top edge while sewing to the straight belt — pin quarters first and feed belt on bottom.",
+                    checkpoint="Waist casing fits drawstring smoothly; crotch curve is smooth and reinforced.",
+                    diagram_svg=_diagram_salwar_pleats(),
+                ),
+                ExecutionStep(
+                    step_number=4,
+                    stage="finish_qc",
+                    title="Sew Tapered Bias Inseam & Finish 4 in Ankle Snap-Button Placket",
+                    instructions=(
+                        "Fold bottom ankle hems cleanly. Stitch the continuous inseam from one ankle up through crotch to the other ankle using a slight gentle stretch so stitches never pop when stepping in! "
+                        "Leave the bottom 4 in of each ankle seam open, hem the slit edges, and hand-sew 3 press-buttons (tich buttons) or hooks per ankle."
+                    ),
+                    tools=("Sewing machine", "6 metal press-buttons", "Hand needle", "Steam iron"),
+                    estimated_minutes=35,
+                    common_mistake="Sewing straight down to the ankle bottom without a 4 in button opening — the fitted ankle won't pass over the heel.",
+                    checkpoint="Churidar slips smoothly over heel with buttons open, then closes into snug layered churi gathers at ankle.",
+                    diagram_svg=_diagram_side_slits_hem(),
+                ),
+            ]
+        )
+
+    elif code in ("palazzo", "cigarette_pants", "womens_trousers"):
+        is_palazzo = code == "palazzo"
+        steps.extend(
+            [
+                ExecutionStep(
+                    step_number=2,
+                    stage="mark_cut",
+                    title="Mark Center Crease Grainline & Cut Front, Back & Waistband",
+                    instructions=(
+                        "Ensure the vertical center-crease grainline on both Front and Back pieces is strictly equidistant from the selvedge at top and bottom (this prevents trouser legs from twisting!). "
+                        "Cut 2 mirrored Fronts, 2 mirrored Backs, and the Waistband on fold. Snip knee notches (and ankle side-slit notches for Cigarette Pants)."
+                    ),
+                    tools=("Measuring tape", "Fabric shears", "Tailor's chalk"),
+                    estimated_minutes=30,
+                    common_mistake="Tilting trouser pieces off-grain to squeeze cloth — even a 1 cm grain tilt makes finished trouser legs twist around the shin.",
+                    checkpoint="Front and Back outseams match; Back panel sits 1.25 in taller at Center Back rise.",
+                    diagram_svg=_diagram_fold_cloth("Grain Parallel"),
+                ),
+                ExecutionStep(
+                    step_number=3,
+                    stage="stitch",
+                    title="Sew Waist Darts (if applicable), Join Outseams & Press Open",
+                    instructions=(
+                        ("Skip waist darts for elasticated Palazzo; instead finish raw edges cleanly. " if is_palazzo else "Stitch Front and Back waist darts to a fine vanish point and press toward center. ")
+                        + "Match Front and Back legs right sides together along the outseams (aligning knee notches) and stitch at 3/4 in seam. Leave bottom 2.5 in open on Cigarette Pants for crisp side slits."
+                    ),
+                    tools=("Sewing machine", "Pins", "Steam iron"),
+                    estimated_minutes=35,
+                    common_mistake="Forgetting to steam-press seams open before closing the legs.",
+                    checkpoint="Outseams lie completely smooth with matched knee notches.",
+                    diagram_svg=_diagram_side_slits_hem(),
+                ),
+                ExecutionStep(
+                    step_number=4,
+                    stage="stitch",
+                    title="Sew Inseams & Join Continuous Crotch U-Seam",
+                    instructions=(
+                        "Pin Front and Back inseams together from ankle to crotch (stretch the Back upper thigh gently by ~1 cm to match Front cleanly) and stitch. "
+                        "Turn one leg right-side-out and slip it inside the other leg (right sides touching), align the inseam intersection, and sew the full front-to-back crotch U-curve twice for strength!"
+                    ),
+                    tools=("Sewing machine", "Pins", "Steam iron"),
+                    estimated_minutes=35,
+                    common_mistake="Single-stitching the crotch curve — always double-stitch the curved seat region so it never splits when sitting.",
+                    checkpoint="Inseam cross-junction aligns within 2 mm; crotch curve hangs smoothly with zero puckers.",
+                    diagram_svg=_diagram_salwar_pleats(),
+                ),
+                ExecutionStep(
+                    step_number=5,
+                    stage="finish_qc",
+                    title="Attach Waistband / Elastic & Finish Crisp Trouser Hems",
+                    instructions=(
+                        ("Join Waistband into a ring, attach to waist, insert flat elastic (waist − 3 in), close gap, and stitch one center topstitch line through elastic so it never twists inside! " if is_palazzo else "Fuse interfacing to Front waistband, attach neatly (inserting flat elastic along Back band or hook/zipper closure), and stitch-in-the-ditch cleanly. ")
+                        + "Press 1.5 in double-folded bottom hems (and finish 2.5 in ankle side slits if Cigarette Pants) and steam-press center creases."
+                    ),
+                    tools=("Sewing machine", "1.5 in elastic / buckram", "Safety pin", "Steam iron"),
+                    estimated_minutes=30,
+                    common_mistake="Skipping the center lock-stitch through an elastic waistband, allowing elastic to roll over after washing.",
+                    checkpoint="Both legs match identically in length; waist sits flat and comfortable while sitting.",
+                    diagram_svg=_diagram_side_slits_hem(),
+                ),
+            ]
+        )
+
+    elif code in ("lehenga", "flared_skirt"):
+        is_lehenga = code == "lehenga"
+        steps.extend(
+            [
+                ExecutionStep(
+                    step_number=2,
+                    stage="mark_cut",
+                    title="Cut Flared Skirt Panels & Interfaced Waistband",
+                    instructions=(
+                        (f"Cut all {int(pattern.extra_metadata.get('panel_count', 16))} Lehenga kalis cleanly using a master template and cut the Waistband on fold (+ fusible buckram strip). " if is_lehenga else "Cut Skirt Front on fold, 2 mirrored Skirt Backs (with 3/4 in Center Back zipper allowance), and Waistband on fold. ")
+                        + "Stay-stitch curved waist edges at 3/8 in right away so bias waist curves never stretch out."
+                    ),
+                    tools=("Fabric shears", "Tailor's chalk", "Fusible interfacing"),
+                    estimated_minutes=30,
+                    common_mistake="Skipping stay-stitching on the curved waist edge, causing the skirt waist to grow 2 inches wider than the waistband.",
+                    checkpoint="Combined top waist seam length matches finished Waistband length.",
+                    diagram_svg=_diagram_fold_cloth("Stay-Stitch Waist"),
+                ),
+                ExecutionStep(
+                    step_number=3,
+                    stage="stitch",
+                    title="Join Panels, Install Invisible Zipper & Attach Waistband",
+                    instructions=(
+                        "Join all vertical panel seams from waist DOWN to hem at 1/2 in seam, leaving top 7–8 in of the left side seam (Lehenga) or Center Back seam (Skirt) open for an invisible zipper. "
+                        "Install invisible zipper using a zipper foot, then attach the interfaced Waistband cleanly and add hook-and-bar / drawstring finish."
+                    ),
+                    tools=("Sewing machine", "Invisible zipper foot", "8 in invisible zipper", "Steam iron"),
+                    estimated_minutes=50,
+                    common_mistake="Attaching the waistband before inserting the invisible zipper cleanly.",
+                    checkpoint="Zipper lies flat and invisible from outside; waistband sits crisp with zero twisting.",
+                    diagram_svg=_diagram_salwar_pleats(),
+                ),
+                ExecutionStep(
+                    step_number=4,
+                    stage="finish_qc",
+                    title="Hang Skirt 12–24 Hours, Level Hem & Finish Border",
+                    instructions=(
+                        "Hang the skirt by its waistband for 12–24 hours so bias flare seams drop completely. Measure up from the floor evenly all around, trim any slight dip, "
+                        "and finish hem with a narrow rolled hem, horsehair braid, or wide festive border facing."
+                    ),
+                    tools=("Hanger", "Chalk & ruler", "Sewing machine", "Steam iron"),
+                    estimated_minutes=35,
+                    common_mistake="Turning a wide straight hem on a deep curved flare — ease the upper hem edge first or apply a bias hem facing.",
+                    checkpoint="Full flare hangs completely even around the entire circumference.",
+                    diagram_svg=_diagram_side_slits_hem(),
+                ),
+            ]
+        )
+
+    elif code == "dupatta":
+        trim_m = pattern.extra_metadata.get("border_trim_metres", 6.5)
+        steps.extend(
+            [
+                ExecutionStep(
+                    step_number=2,
+                    stage="mark_cut",
+                    title="Square Both Pallu Ends by Pulling a Cross-Thread & Trim Width",
+                    instructions=(
+                        "Snip 1 cm into the selvedge at each end, gently pull one crosswise weft thread all the way across, and cut along that pulled line so both ends are mathematically 90° square. "
+                        "Trim cleanly to your exact drafted width + 2 in rolled-hem allowance."
+                    ),
+                    tools=("Sharp shears", "Measuring tape", "Pin to pick thread"),
+                    estimated_minutes=15,
+                    common_mistake="Cutting sheer chiffon/georgette freehand without pulling a thread — the dupatta ends up slanted.",
+                    checkpoint="Fold dupatta in half lengthwise and crosswise: all 4 corners meet squarely.",
+                    diagram_svg=_diagram_fold_cloth("Pull 1 Weft Thread"),
+                ),
+                ExecutionStep(
+                    step_number=3,
+                    stage="finish_qc",
+                    title=f"Finish Narrow Rolled Hems & Miter ~{trim_m:.2f} m of Lace / Gota Border",
+                    instructions=(
+                        "Press 1/2 in + 1/2 in double-rolled hems neatly along both pallu ends and long sides (or attach contrasting silk facing / palta strip). "
+                        f"Pin and stitch ~{trim_m:.2f} m of lace, gota-patti, or kinari around the perimeter, folding crisp 45° diagonal miters at all 4 corners, then steam-press lightly through a press cloth."
+                    ),
+                    tools=("Sewing machine", "Fine 70/10 needle", "Steam iron & press cloth"),
+                    estimated_minutes=30,
+                    common_mistake="Pulling lace tight around chiffon/organza, which makes the dupatta edges ripple and curl.",
+                    checkpoint="All 4 mitered corners lie flat at sharp 90° angles with zero edge rippling.",
+                    diagram_svg=_diagram_side_slits_hem(),
+                ),
+            ]
+        )
+
+    else:
+        is_shirt = code in ("womens_shirt", "mens_shirt")
+        steps.extend(
+            [
+                ExecutionStep(
+                    step_number=2,
+                    stage="mark_cut",
+                    title="Cut Body Panels, Interfacing & Structured Trim Pieces",
+                    instructions=(
+                        "Cut all body panels strictly on straight grain matching every notch. "
+                        + (
+                            "Cut matching light woven fusible interfacing for the Front button plackets, upper Collar layer, and 2 of the 4 Wrist Cuff layers (fuse with medium steam before stitching)."
+                            if is_shirt
+                            else "Cut Front on fold, 2 mirrored Backs with 3/4 in Center Back invisible zipper allowance, and fused Neckline Facings."
+                        )
+                    ),
+                    tools=("Fabric shears", "Fusible woven interfacing", "Steam iron"),
+                    estimated_minutes=30,
+                    common_mistake="Skipping fusible interfacing on shirt collars/cuffs or dress neck facings — collars collapse without crisp structure.",
+                    checkpoint="All paired pieces are mirrored cleanly and fused interfacing lies bubble-free.",
+                    diagram_svg=_diagram_fold_cloth("Fuse Interfacing"),
+                ),
+                ExecutionStep(
+                    step_number=3,
+                    stage="stitch",
+                    title="Construct Front Plackets / Darts & Join Shoulders" if is_shirt else "Install Back Zipper, Neck Facings & Shoulders",
+                    instructions=(
+                        
+                            "Fold and topstitch both Front button plackets cleanly (1.25 in double fold). Sew bust darts on Women's Shirt or attach left chest patch pocket on Men's Shirt. "
+                            "Join Front and Back shoulders cleanly (burrito-wrap inside double back yoke if drafted) and press crisp."
+                            if is_shirt
+                            else "Sew Center Back seam below the 20 in invisible zipper mark, install the invisible zipper cleanly, join Front & Back shoulders, and finish neckline with clipped & understitched shaped facings."
+                        
+                    ),
+                    tools=("Sewing machine", "Pins", "Steam iron"),
+                    estimated_minutes=45,
+                    common_mistake="Forgetting to understitch neck facings or press shirt plackets dead-straight before stitching.",
+                    checkpoint="Shoulders match evenly; front placket / zipper closure lies completely flat.",
+                    diagram_svg=_diagram_neckline_shoulder(),
+                ),
+                ExecutionStep(
+                    step_number=4,
+                    stage="stitch",
+                    title="Attach Collar, Set Sleeves & Close Side Seams" if is_shirt else "Set Optional Sleeves, Close Side Seams & Level Hem",
+                    instructions=(
+                        
+                            "Stitch upper & under collar right sides together, trim corner points diagonally, turn crisp, and press. Pin collar center to Center Back neck and stitch smoothly around neckline, topstitching edges at 1/8 in. "
+                            "Set sleeves matching Front (1 notch) & Back (2 notches), sew continuous side + underarm seams (flat-felled for crisp shirt finish), and attach interfaced cuffs."
+                            if is_shirt
+                            else "Set sleeves matching apex notch to shoulder seam (or bias-bind armholes if sleeveless). Close both side seams smoothly from underarm to hem, press open, and finish balanced A-line hem cleanly."
+                        
+                    ),
+                    tools=("Sewing machine", "Point turner", "Steam iron"),
+                    estimated_minutes=60,
+                    common_mistake="Not trimming bulk out of collar points before turning, resulting in lumpy rounded collar tips.",
+                    checkpoint="Collar points / neckline and armholes sit completely smooth without puckers.",
+                    diagram_svg=_diagram_sleeve_setting(),
+                ),
+                ExecutionStep(
+                    step_number=5,
+                    stage="finish_qc",
+                    title="Sew Buttonholes, Buttons & Narrow Shirt-Tail Hem" if is_shirt else "Final Steam Press & Fit Inspection",
+                    instructions=(
+                        
+                            "Mark evenly spaced vertical buttonholes down the front placket (first buttonhole 2.5 in below collar stand, then every 3–3.5 in) plus 1 horizontal buttonhole per cuff. "
+                            "Stitch buttonholes, sew matching buttons securely, turn narrow 3/8 in double-rolled shirt-tail hem around the bottom curve, and steam-press."
+                            if is_shirt
+                            else "Double-check hem levelness, reinforce zipper top hook-and-eye, trim every loose thread, and steam-press the complete dress."
+                        
+                    ),
+                    tools=("Buttonhole foot", "Buttons & hand needle", "Steam iron"),
+                    estimated_minutes=30,
+                    common_mistake="Cutting through buttonhole stitches when opening buttonholes — place a straight pin across the bar-tack end as a seam-ripper stop!",
+                    checkpoint="Buttons align neatly with buttonholes with zero gapping; bottom hem sits flat without twisting.",
+                    diagram_svg=_diagram_side_slits_hem(),
+                ),
+            ]
         )
 
     final_checklist = [

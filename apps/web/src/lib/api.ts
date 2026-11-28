@@ -314,4 +314,72 @@ export const api = {
     a.click();
     URL.revokeObjectURL(url);
   },
+
+  listStudioRuns(limit = 25) {
+    return apiFetch<import("./types").PatternRunSummary[]>(`/studio/runs?limit=${limit}`);
+  },
+
+  // 14-Lesson Learning Academy
+  listAcademyLessons() {
+    return apiFetch<{
+      total_lessons: number;
+      completed_lessons: number;
+      completion_pct: number;
+      lessons: import("./types").AcademyLessonSummary[];
+    }>("/learn/lessons");
+  },
+
+  getAcademyLesson(lessonNumber: number) {
+    return apiFetch<import("./types").AcademyLessonDetail>(`/learn/lessons/${lessonNumber}`);
+  },
+
+  updateLessonProgress(
+    lessonNumber: number,
+    payload: { status: "not_started" | "in_progress" | "completed"; completed_drills: number[]; notes?: string | null }
+  ) {
+    return apiFetch<{ lesson_number: number; progress: import("./types").LessonProgressState }>(
+      `/learn/lessons/${lessonNumber}/progress`,
+      { method: "PUT", body: JSON.stringify(payload) }
+    );
+  },
+
+  submitLessonQuiz(lessonNumber: number, answers: Record<string, number>) {
+    return apiFetch<import("./types").LessonQuizGradeResponse>(`/learn/lessons/${lessonNumber}/quiz`, {
+      method: "POST",
+      body: JSON.stringify({ answers }),
+    });
+  },
+
+  // Optional AI Master Tailor
+  getAISettings() {
+    return apiFetch<import("./types").AISettings>("/assistant/settings");
+  },
+
+  updateAISettings(payload: {
+    provider: "offline" | "ollama" | "openai_compatible";
+    base_url?: string | null;
+    model_name?: string | null;
+    api_key?: string | null;
+    clear_api_key?: boolean;
+  }) {
+    return apiFetch<import("./types").AISettings>("/assistant/settings", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getAssistantHistory() {
+    return apiFetch<import("./types").AssistantChatMessage[]>("/assistant/history");
+  },
+
+  clearAssistantHistory() {
+    return apiFetch<void>("/assistant/history", { method: "DELETE" });
+  },
+
+  askMasterTailor(payload: { question: string; pattern_run_id?: string | null }) {
+    return apiFetch<import("./types").AssistantAskResponse>("/assistant/ask", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
 };

@@ -84,6 +84,8 @@ def _build_engine_options(payload: StudioGenerateRequest) -> tuple[DesignOptions
         side_seam_allowance_mm=round(d.side_seam_allowance_in * 25.4, 2),
         hem_allowance_mm=round(d.hem_allowance_in * 25.4, 2),
         include_lining=d.include_lining,
+        panel_count=d.panel_count,
+        churi_length_mm=round(d.churi_length_in * 25.4, 2),
     )
     f = payload.fabric_config
     fabric_cfg = FabricConfig(

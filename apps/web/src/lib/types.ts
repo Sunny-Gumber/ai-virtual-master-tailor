@@ -268,3 +268,106 @@ export interface StudioGenerateResponse {
     final_quality_checklist: string[];
   };
 }
+
+export interface PatternRunSummary {
+  id: string;
+  customer_id: string | null;
+  measurement_record_id: string | null;
+  garment_code: string;
+  garment_name: string;
+  formula_version: string;
+  verification_status: string;
+  unit_display: UnitCode;
+  qc_report_json: Record<string, unknown>;
+  summary_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface LessonProgressState {
+  status: "not_started" | "in_progress" | "completed";
+  completed_drills: number[];
+  quiz_score_pct: number | null;
+  quiz_passed: boolean;
+  notes: string | null;
+  completed_at: string | null;
+}
+
+export interface AcademyLessonSummary {
+  lesson_number: number;
+  module: string;
+  title: string;
+  hindi_subtitle: string;
+  estimated_minutes: number;
+  difficulty: string;
+  summary: string;
+  practice_garment_code: string | null;
+  drill_count: number;
+  quiz_count: number;
+  progress: LessonProgressState;
+}
+
+export interface AcademyLessonDetail {
+  lesson_number: number;
+  module: string;
+  title: string;
+  hindi_subtitle: string;
+  estimated_minutes: number;
+  difficulty: string;
+  summary: string;
+  objectives: string[];
+  materials_needed: string[];
+  key_concepts: { term: string; explanation: string }[];
+  step_by_step_practice: string[];
+  pro_tailor_tip: string;
+  common_mistake: string;
+  diagram_svg: string;
+  practice_garment_code: string | null;
+  quiz: { id: string; question: string; options: string[] }[];
+  progress: LessonProgressState;
+}
+
+export interface LessonQuizGradeResponse {
+  lesson_number: number;
+  correct_count: number;
+  total_questions: number;
+  score_pct: number;
+  passed: boolean;
+  results: {
+    question_id: string;
+    chosen_index: number | null;
+    correct_index: number;
+    is_correct: boolean;
+    explanation: string;
+  }[];
+  progress: LessonProgressState;
+}
+
+export interface AISettings {
+  provider: "offline" | "ollama" | "openai_compatible";
+  base_url: string | null;
+  model_name: string | null;
+  has_api_key: boolean;
+}
+
+export interface AssistantChatMessage {
+  id: string;
+  pattern_run_id: string | null;
+  role: "user" | "assistant";
+  content: string;
+  provider_used: string;
+  model_used: string | null;
+  verified_facts_json: string[];
+  created_at: string;
+}
+
+export interface AssistantAskResponse {
+  message_id: string;
+  answer: string;
+  provider_used: string;
+  model_used: string | null;
+  fallback_notice: string | null;
+  verified_facts: string[];
+  quick_actions: string[];
+  related_lesson: number | null;
+  created_at: string;
+}

@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "navic-knowledge-base"
+version = "0.4.0"
+description = "NAVIC 14-Lesson Beginner Tailoring Curriculum & Offline Deterministic Master Tailor Engine (CC-BY-SA-4.0)"
+requires-python = ">=3.12"
+license = "CC-BY-SA-4.0"
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["navic_knowledge*"]

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Verify licenses of all installed Python and Node.js third-party dependencies.
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Verify licenses of installed Python and npm dependencies against NAVIC's AGPL-3.0 policy.
 
-Fails with exit code 1 if any strong copyleft (GPL / AGPL) runtime dependency is detected.
+Prohibits GPL-2.0-only, proprietary SDKs, and non-OSI source-available licenses (SSPL, BSL, etc.).
 """
 
 import importlib.metadata as metadata
@@ -10,8 +11,22 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FORBIDDEN_SUBSTRINGS = ("AGPL", "GPL-2", "GPL-3", "GPLv2", "GPLv3")
-ALLOWED_LGPL = ("LGPL",)  # Dynamic library bindings such as psycopg (LGPL-3.0)
+PROHIBITED_MARKERS = (
+    "GPL-2.0-ONLY",
+    "GPLV2 ONLY",
+    "SSPL",
+    "BSL-1",
+    "BUSL",
+    "ELASTIC-2",
+    "COMMONS CLAUSE",
+    "PROPRIETARY",
+    "COMMERCIAL",
+)
+
+
+def is_prohibited(lic: str) -> bool:
+    upper = lic.upper()
+    return any(marker in upper for marker in PROHIBITED_MARKERS)
 
 
 def check_python_packages() -> list[tuple[str, str, str]]:
@@ -28,52 +43,36 @@ def check_python_packages() -> list[tuple[str, str, str]]:
                 for c in dist.metadata.get_all("Classifier", [])
                 if c.startswith("License ::")
             ]
-            lic = ", ".join(classifiers) if classifiers else (lic[:70] if lic else "See package metadata")
+            lic = ", ".join(classifiers) if classifiers else (lic[:70] if lic else "See metadata")
         rows.append((name, version, lic.strip()))
     return rows
 
 
-def check_npm_packages() -> list[tuple[str, str, str]]:
-    pkg_json = json.loads((ROOT / "apps/web/package.json").read_text(encoding="utf-8"))
-    deps = {**pkg_json.get("dependencies", {}), **pkg_json.get("devDependencies", {})}
+def check_npm_lockfile() -> list[tuple[str, str, str]]:
+    lock_path = ROOT / "apps/web/package-lock.json"
+    lock = json.loads(lock_path.read_text(encoding="utf-8"))
     rows: list[tuple[str, str, str]] = []
-    node_modules = ROOT / "apps/web/node_modules"
-    for name in sorted(deps.keys()):
-        meta_path = node_modules / name / "package.json"
-        if meta_path.exists():
-            meta = json.loads(meta_path.read_text(encoding="utf-8"))
-            lic = meta.get("license", "UNKNOWN")
-            if isinstance(lic, dict):
-                lic = lic.get("type", "UNKNOWN")
-            rows.append((name, meta.get("version", deps[name]), str(lic)))
-        else:
-            rows.append((name, deps[name], "NOT_INSTALLED"))
+    for pkg_path, meta in sorted(lock.get("packages", {}).items()):
+        if not pkg_path:
+            continue
+        rows.append((pkg_path, str(meta.get("version", "?")), str(meta.get("license", "MISSING"))))
     return rows
-
-
-def is_forbidden(lic: str) -> bool:
-    upper = lic.upper()
-    if any(ok in upper for ok in ALLOWED_LGPL):
-        return False
-    return any(bad in upper for bad in FORBIDDEN_SUBSTRINGS)
 
 
 def main() -> int:
     py_rows = check_python_packages()
-    npm_rows = check_npm_packages()
+    npm_rows = check_npm_lockfile()
     violations: list[str] = []
 
-    print("=== Python Dependencies (services/api) ===")
+    print(f"=== Python Dependencies ({len(py_rows)} installed packages) ===")
     for name, ver, lic in py_rows:
-        print(f"  {name:24s} {ver:12s} {lic}")
-        if is_forbidden(lic):
+        if is_prohibited(lic):
             violations.append(f"Python {name}=={ver}: {lic}")
 
-    print("\n=== Direct Node.js Dependencies (apps/web) ===")
-    for name, ver, lic in npm_rows:
-        print(f"  {name:24s} {ver:12s} {lic}")
-        if is_forbidden(lic):
-            violations.append(f"npm {name}@{ver}: {lic}")
+    print(f"=== npm Lockfile Dependencies ({len(npm_rows)} direct + transitive packages) ===")
+    for path, ver, lic in npm_rows:
+        if is_prohibited(lic):
+            violations.append(f"npm {path}@{ver}: {lic}")
 
     if violations:
         print("\nLICENSE VIOLATIONS FOUND:")
@@ -81,7 +80,10 @@ def main() -> int:
             print(f"  - {v}")
         return 1
 
-    print(f"\nOK: Verified {len(py_rows)} Python packages and {len(npm_rows)} direct npm packages. Zero GPL/AGPL violations.")
+    print(
+        f"OK: Verified {len(py_rows)} Python packages and {len(npm_rows)} locked npm packages "
+        "against AGPL-3.0 compatibility policy. Zero violations."
+    )
     return 0
 
 

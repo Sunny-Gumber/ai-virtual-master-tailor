@@ -1,4 +1,8 @@
-"""FastAPI entrypoint for AI Virtual Master Tailor backend (Phase 2)."""
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""FastAPI entrypoint for NAVIC — AI Virtual Master Tailor backend (Phase 2)."""
+
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,13 +12,21 @@ from app.core.config import get_settings
 
 settings = get_settings()
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
+    get_settings().validate_runtime_security()
+    yield
+
+
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
+    lifespan=lifespan,
     description=(
-        "Production-grade backend for AI Virtual Master Tailor. "
-        "Phase 2 delivers Authentication, RBAC, Customer Isolation, Audit Logging, "
-        "and the Customer & Measurement Management Studio."
+        "Open-source backend for NAVIC (AI Virtual Master Tailor). "
+        "Phase 2 delivers Authentication, RBAC, Customer Isolation, Rate Limiting, "
+        "Audit Logging, and the Customer & Measurement Management Studio."
     ),
 )
 
@@ -28,6 +40,7 @@ app.add_middleware(
 
 
 @app.get("/health", tags=["System"])
+@app.get("/api/v1/health", tags=["System"])
 def health_check() -> dict[str, str]:
     return {"status": "ok", "version": settings.app_version, "phase": "2"}
 

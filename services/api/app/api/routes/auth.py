@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.audit import record_audit_event
 from app.core.database import get_db
+from app.core.rate_limit import enforce_auth_rate_limit
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -36,6 +37,7 @@ def register(
     request: Request,
     db: Session = Depends(get_db),
 ) -> AuthTokenResponse:
+    enforce_auth_rate_limit(request, "register")
     existing = db.scalar(select(User).where(User.email == payload.email))
     if existing is not None:
         raise HTTPException(
@@ -81,6 +83,7 @@ def login(
     request: Request,
     db: Session = Depends(get_db),
 ) -> AuthTokenResponse:
+    enforce_auth_rate_limit(request, "login")
     user = db.scalar(select(User).where(User.email == payload.email))
     if user is None or not verify_password(payload.password, user.password_hash):
         record_audit_event(

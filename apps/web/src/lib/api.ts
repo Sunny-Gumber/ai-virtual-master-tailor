@@ -10,7 +10,7 @@ import type {
   UserProfile,
 } from "./types";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api/v1";
 
 const ACCESS_KEY = "mt_access_token";
 const REFRESH_KEY = "mt_refresh_token";

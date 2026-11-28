@@ -19,6 +19,7 @@ TEST_DATABASE_URL = os.getenv(
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
 from app.core.database import get_db  # noqa: E402
+from app.core.rate_limit import auth_rate_limiter  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -40,6 +41,7 @@ def pg_engine():
 
 @pytest.fixture()
 def db_session(pg_engine) -> Generator[Session, None, None]:
+    auth_rate_limiter.reset()
     TestingSessionLocal = sessionmaker(
         bind=pg_engine,
         autoflush=False,

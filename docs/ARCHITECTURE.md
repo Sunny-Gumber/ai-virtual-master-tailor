@@ -1,177 +1,120 @@
-# Technical Architecture — AI Virtual Master Tailor
+<!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 
-## 1. High-Level System Architecture
+# Technical Architecture — NAVIC (Open-Source Virtual Master Tailor)
+
+> **Implementation Scope Notice:** This document describes both the **implemented Phase 2 foundation** (currently open for review in PR #1 on branch `feat/phase-2-measurement-studio`, not yet merged to `main`) and the **planned architecture for Phases 3–10**. Every subsystem below is explicitly tagged as **[Implemented — PR #1]** or **[Planned — Phase X]**.
+
+---
+
+## 1. Guiding Principles & Honest Cost Boundaries
+
+1. **Free & Open-Source Software (Zero Software Paywalls):** All core tailoring features—customer & measurement management, and planned parametric pattern drafting, seam-matching QC, fabric calculation, cutting layouts, stitching instructions, NAVIC beginner mode, and 1:1 printable PDFs—are developed as free open-source software with **no mandatory subscription, commercial license, or paid AI API**.
+2. **Software Freedom vs. Operating & Hosting Costs:** Making software free and open-source does **not** eliminate infrastructure operating costs.
+   - *Public Hosted Instances:* Any community-hosted public instance incurs real compute, bandwidth, storage, and backup costs, and may apply fair-use storage or rate limits and rely on transparent donations/sponsorships—never promising unlimited free hosting or unlimited free storage.
+   - *Independent Self-Hosting:* Self-hosters pay only for their own hardware or modest VPS/storage/domain/backups (typically modest VPS costs for the deterministic core, or existing local hardware for offline home-studio use).
+   - *Optional External AI Providers:* If a user or host configures an external AI provider (OpenAI-compatible, Anthropic, Gemini), that provider bills per-token fees directly. Built-in zero-API-fee alternatives (offline deterministic knowledge base, or local open-weight models via Ollama/llama.cpp on user-provided hardware) ensure AI fees are never required.
+3. **Offline / Deterministic Core First:** All measurements, conversions, validation warnings, and planned drafting, fabric, layout, PDF, and structured stitching workflows execute **100% deterministically and locally** without external network or LLM calls.
+4. **Public Platform ≠ Public Customer Data:** Public registration and open educational content never expose any user's customers, measurements, patterns, or exported PDFs. Strict `owner_user_id` isolation, Argon2id auth, RBAC, and audit logging protect every account.
+5. **Strict 4-Way Measurement Separation:** Raw body measurements (`body_measurements_mm`), garment lengths/depths (`garment_measurements_mm`), wearing ease (`wearing_ease_mm`), and design ease (`design_ease_mm`) are stored separately in canonical millimetres (`mm`). Customer raw measurements are **never** silently modified.
+6. **Clean License Boundaries:** Main web app (`AGPL-3.0-or-later`), planned standalone engines (`LGPL-3.0-or-later`), and documentation/educational assets (`CC-BY-SA-4.0`) remain strictly separated by directory scope.
+
+---
+
+## 2. Target System Architecture (Implemented + Planned Phases)
 
 ```mermaid
 flowchart TB
-    subgraph Client["Web Client (Next.js App Router, React, TypeScript, Tailwind CSS)"]
-        UI["15 Core Pages + NAVIC Beginner Mode"]
-        SVG["Interactive Pattern & Marker SVG Canvas"]
-        AIUI["Contextual AI Master Tailor Drawer (EN / HI / Hinglish)"]
+    subgraph Client["Web Client (Next.js 15, React 19, TypeScript, Tailwind — AGPL-3.0-or-later)"]
+        UI2["[PR #1] Auth, Customer Diary, Measurement Studio, Custom Fields, Settings"]
+        UIPlan["[Planned P3–P10] Pattern Studio, Fabric/Marker Canvas, NAVIC Mode, PDF Centre"]
     end
 
-    subgraph API["Backend API Layer (FastAPI, Python 3.12)"]
-        Auth["Auth & RBAC (JWT + Argon2 + Audit Log)"]
-        CustAPI["Customer & Measurement Service (cm/in, validation, .vit/.smis)"]
-        DesignAPI["Garment Library & Design Customization Service"]
-        OrderAPI["Order, Business Dashboard & Export Authorization"]
-        AIOrch["AI Master Tailor Orchestrator (Provider-Agnostic LLM + RAG + Verified Tools)"]
+    subgraph API["Backend API (FastAPI, Python 3.12 — AGPL-3.0-or-later)"]
+        Auth["[PR #1] Auth (Argon2id + JWT), RBAC, Owner Isolation, Audit Logs"]
+        CustAPI["[PR #1] Customer & Measurement Studio API (in/cm/mm, warnings, history, .vit XML)"]
+        FutAPI["[Planned P3–P10] Garment/Design API, Community Templates API, Optional AI Orchestrator"]
     end
 
-    subgraph Engines["Pure Deterministic Python Domain Engines"]
-        PatEng["Parametric Pattern Drafting Engine\n(Documented Formulas + Bézier + Shapely Offsets + QC Checks)"]
-        FabEng["Fabric Requirement & Cutting Layout Engine\n(Piece Geometry + Width + Nap/Print + Fold/Grainline Marker)"]
-        PdfEng["1:1 Scale PDF & Tiling Engine\n(ReportLab A4/A3/A0 + 5cm Calibration Square + Alignment Marks)"]
-        KB["Documented Tailoring Knowledge Base\n(Drafting Methods, Stitching Steps, NAVIC Lessons, EN/HI/Hinglish)"]
+    subgraph Engines["[Planned P3–P9] Deterministic Offline Python Engines (LGPL-3.0-or-later)"]
+        PatEng["[Planned P3] Parametric Pattern Drafting Engine + Shapely Offsets + QC"]
+        FabEng["[Planned P4–P5] Fabric Calculator & Grainline-Safe Cutting Layout Engine"]
+        PdfEng["[Planned P9] 1:1 Scale ReportLab PDF & A4/A3/A0 Tiling Engine"]
     end
 
-    subgraph Data["Persistence & Storage"]
-        PG[("PostgreSQL 16\n(17 Domain Entities + Audit Logs)")]
-        Store[("Private Object/File Storage\n(Signed Export Downloads)")]
+    subgraph Content["[Planned P6–P10] Open Community Knowledge Base (CC-BY-SA-4.0)"]
+        KB["Drafting Docs, NAVIC 14-Lesson Curriculum, Technical SVG Diagrams & Locales"]
+        Contrib["Community Templates, Pattern Reviews & Physical Toile Validation Logs"]
+    end
+
+    subgraph Data["Self-Hostable Persistence & Storage"]
+        PG[("PostgreSQL 16\n([PR #1] 6 Core Tables + [Planned] Incremental Alembic Migrations)")]
+        Store[("[Planned P9] Private Local / Self-Hosted Export Storage")]
     end
 
     Client -->|HTTPS / JSON + SVG| API
     API --> Engines
+    API --> Content
     API --> PG
     PdfEng --> Store
-    AIOrch -->|Read-Only Tool Calls| PatEng
-    AIOrch -->|Read-Only Tool Calls| FabEng
-    AIOrch -->|Retrieve Verified Docs| KB
 ```
 
-### Key Architectural Invariants
+---
 
-1. **Single Source of Truth for Geometry:** Pattern pieces are computed deterministically in `packages/pattern-engine` from `(measurements_snapshot, garment_template_version, design_options, ease_config, seam_allowance_config)`. Every generated pattern stores the exact `measurement_id`, `template_version`, and `formula_version` used.
-2. **Strict Separation of Sewing Line vs. Cutting Line:** Every pattern piece maintains an explicit `sew_outline` (stitching polygon/curves) and a derived `cut_outline` computed by offsetting each edge by its specific edge allowance (standard seam, hem fold, facing, or zero on-fold edge).
-3. **AI Cannot Override Math:** The AI Master Tailor calls verified calculation tools (`get_pattern_summary`, `check_pattern_qc`, `calculate_fabric`, `explain_formula`) and retrieves documented lessons via RAG. It is architecturally prohibited from inventing body measurements or mutating verified cutting dimensions.
-4. **Customer Data Isolation:** Every customer, measurement record, pattern version, order, and exported PDF is scoped by `owner_user_id` / `tenant_id`, enforced in database queries and export authorization middleware.
+## 3. Subsystem Breakdown
+
+### 3.1 Customer & Measurement Management `[Implemented — PR #1, Not Yet Merged]`
+- Canonical storage in **millimetres (mm)** using `Decimal` arithmetic (`25.4 mm/in`, `10.0 mm/cm`).
+- Four strictly separated JSONB buckets (`body_measurements_mm`, `garment_measurements_mm`, `wearing_ease_mm`, `design_ease_mm`) plus categorized `custom_measurements` and `fitting_notes`.
+- Hard physical bounds validation plus non-destructive consistency warnings persisted without altering raw values.
+- Immutable `measurement_history` snapshots with computed field-by-field before/after diffs.
+- Interactive original anatomical Front / Back / Side SVG measurement diagrams with tape-placement guidance.
+- XXE-safe (`defusedxml`) Seamly2D / OpenSloper `.vit` XML export and import.
+
+### 3.2 Parametric Pattern Drafting Engine `[Planned — Phase 3, Not Started]`
+- Pure deterministic Python package (`packages/pattern-engine`, `LGPL-3.0-or-later`).
+- Every garment block will declare `garment_code`, `formula_version`, `method_reference`, `verification_status` (`community_draft` | `math_verified` | `toile_verified`), `required_measurements`, `EaseProfile`, and `SeamAllowanceProfile`.
+- Explicit separation of `sew_path` (stitching lines/curves) vs. Shapely-offset `cut_path` (zero offset on fold edges), plus automated `PatternQCValidator` (seam matching `<= 2 mm`, sleeve-to-armhole ease bounds, dart apex clearance, polygon validity).
+- Dedicated drafting modules per garment family across Priority 1 (Indian women's), Priority 2 (Western), and Priority 3 (Children's) garments.
+
+### 3.3 Fabric Calculator & Cutting Layout Engine `[Planned — Phases 4–5, Not Started]`
+- Geometry-driven calculations (`packages/fabric-engine`, `LGPL-3.0-or-later`) computed directly from generated `PatternPiece` cutting polygons across standard widths (`36"`, `44"`, `54"`, `58"`, `60"` + custom), fabric shrinkage, nap/one-way print rotation locks, and print repeat allowances—displaying all assumptions explicitly.
+- Deterministic fold-line and grainline-safe marker placer (Shapely collision checks + interactive drag/lock/permitted-only rotation), with optional `Nestbolt` (`MIT`) irregular nesting adapter.
+
+### 3.4 1:1 True-Scale PDF & Tiling Engine `[Planned — Phase 9, Not Started]`
+- Offline ReportLab engine (`packages/pdf-engine`, `LGPL-3.0-or-later`) generating all 7 PDFs (`A4`, `A3`, `A0`) with exact PostScript-point coordinates (`1 mm = 2.834645669 pt`), `5 cm × 5 cm` and `2 in × 2 in` calibration squares, overlap glue tabs, and alignment crosshairs.
+
+### 3.5 Optional AI Master Tailor & Offline Fallback `[Planned — Phase 8, Not Started]`
+- **Baseline (Zero API Cost, Works Offline):** Deterministic Tailoring Knowledge-Base & Rule Assistant querying local `CC-BY-SA-4.0` lessons, EN/HI/Hinglish glossaries, and fit-troubleshooting checklists.
+- **Optional Local Open-Weight Models:** Configurable Ollama / llama.cpp / vLLM integration for self-hosters with local compute.
+- **Optional External Providers:** Configurable user-supplied OpenAI-compatible / Anthropic / Gemini keys (third-party API fees borne by the operator/user).
+- **Guardrail:** Read-only tool access to verified calculation engines; prohibited from inventing measurements or overriding verified math.
 
 ---
 
-## 2. Parametric Pattern Drafting Engine (`packages/pattern-engine`)
+## 4. Extensible Database Schema (PostgreSQL 16 + Alembic)
 
-### 2.1 Core Data Model
-- **`MeasurementSet`**: Canonical internal storage in **millimetres (mm)** (float precision) with lossless cm/inch conversion at the API/UI boundary. Never infers missing measurements from age or standard size charts—returns explicit `MissingMeasurementError` listing required fields.
-- **`DraftingFormulaSpec`**: Every garment module declares:
-  - `garment_code`, `formula_version`, `method_reference` (e.g., *ITI Dress Making / Classic Indian Master Tailor Block*, *Winifred Aldrich Metric Pattern Cutting*), `verification_status` (`draft` | `math_verified` | `toile_verified`).
-  - `required_measurements` and `optional_measurements`.
-  - Explicit `EaseProfile` (`snug`, `fitted`, `regular`, `comfort`, `loose` + custom overrides).
-  - Explicit `SeamAllowanceProfile` (side seam, shoulder, armhole, neckline, waist, hem, slit fold).
-- **`PatternPiece`**:
-  - `id`, `name`, `cut_quantity`, `cut_on_fold` (bool + fold edge reference), `fabric_role` (`main` | `lining` | `contrast` | `interfacing`), `mirror_pair` (bool).
-  - `sew_path` (ordered line segments & cubic Béziers), `cut_path` (Shapely-offset polygon with proper corner treatment & zero offset on fold edge).
-  - `grainline` (start/end vector + allowed rotations: `0°` only for napped/one-way print, `0°/180°` for non-napped, `45°` for bias strips/churidar).
-  - `notches` (armhole front single / back double, waist, hip, slit start, shoulder, sleeve cap apex, dart legs).
-  - `darts`, `pleats`, `gather_zones`, `fold_lines`, `dimension_labels`, `annotations`.
-- **`StitchingSeam`**: Explicit pairs of edges across pieces (e.g., `front_bodice.side_seam ↔ back_bodice.side_seam`, `sleeve.cap_curve ↔ front_armhole + back_armhole`).
-
-### 2.2 Built-In Quality Control (`PatternQCValidator`)
-Runs automatically before finalizing any pattern and returns structured `errors` (blocking) and `warnings` (advisory):
-1. **Measurement Sanity Checks:** E.g., `upper_bust <= bust + tolerance`, `waist < hip` (or warning for apple body shape), `shoulder_width` vs. `bust` ratio, `crotch_depth` vs. `outseam - inseam`.
-2. **Seam Matching Checks:** Compares exact curve/edge lengths of joined seams (side seams, shoulder seams, princess panel seams, pant inseams/outseams) within configurable tolerance (default `±2 mm`).
-3. **Sleeve-to-Armhole Compatibility:** Verifies `sleeve_cap_arc_length - total_armhole_arc_length` falls within target sleeve-head ease range (typically `+15 mm` to `+35 mm` for woven Indian kurtis/blouses, `+0 mm` to `+15 mm` for loose sleeves).
-4. **Neckline & Dart Checks:** Ensures front/back neck widths match at the shoulder point, back neck depth doesn't exceed upper-back stability without a tie/dori warning, and bust dart apex stops `20–25 mm` away from the bust point.
-5. **Completeness & Seam Allowance Consistency:** Verifies all required pieces (e.g., front, back, sleeve, neck facing/bias strip, salwar belt, kali/panel) are present and joined seams share consistent seam allowances.
-
-### 2.3 Garment Library Drafting Architecture (No Generic One-Size-Fits-All Formula)
-Each garment family has its own dedicated drafting module:
-- **Priority 1 — Indian Women's Garments:**
-  - *Kurti / Kameez Family:* Straight-Cut Kurti, Punjabi Suit (Kameez + Salwar), A-Line Kurti (flared hem with balanced side-hem lift), Anarkali Suit (yoke + calculated `N`-panel kalis matching waist & flare circumference), Pakistani Suit (longer straight/relaxed drape with wide sleeves).
-  - *Indian Bottoms Family:* Simple Salwar (belt + pleated main legs + paincha), Patiala Salwar (deep belt + high-ratio multi-pleat gher + inner kali), Churidar (45° true-bias lower leg with calculated knee/calf/ankle ease + churi length extension), Palazzo (waist-to-hip shaping + wide flare), Cigarette Pants (fitted trouser block with front/back crotch extensions, waist darts, ankle taper & side slit).
-  - *Blouse Family:* Classic 4-Dart Saree Blouse (back hook/front hook, armhole dart, bust point placement), Princess-Cut Blouse (dart manipulation transferring waist + side/armhole suppression into smooth princess seam), Ladies' Shirt / Basic Blouse.
-  - *Skirts & Drapes:* Lehenga (paneled kali or circular calculation), Flared/Straight Skirt, Dupatta (hem/border & corner miter calculation).
-- **Priority 2 — Western Garments:** Women's shirts, trousers, jeans, dresses, skirts, tops, jackets, men's shirts, men's trousers.
-- **Priority 3 — Children's Clothing:** Baby frocks, children's dresses, shirts, pants, school uniforms (with safety & growth-ease options).
+- **Implemented in PR #1 (`0001_phase2_core_schema.py`):**
+  - `users`, `customers`, `measurement_records`, `measurement_history`, `custom_field_definitions`, `audit_logs` (with `schema_version` and `extension_metadata` JSONB hooks).
+- **Planned Incremental Migrations (Phases 3–10 — Not Yet Created):**
+  - *Phase 3:* `garments`, `garment_designs`, `pattern_templates`, `drafting_formulas`, `pattern_versions`, `pattern_pieces`.
+  - *Phases 4–5:* `fabric_types`, `fabric_calculations`, `cutting_layouts`.
+  - *Phases 6–7:* `stitching_instructions`, `tutorials`, `learner_progress`.
+  - *Phases 9–10:* `orders`, `exports`, and community contribution metadata (`community_submissions`, `pattern_reviews`, `toile_validations`, `translation_packs`).
 
 ---
 
-## 3. Fabric Calculator & Cutting Layout Engine (`packages/fabric-engine`)
+## 5. Security, Privacy & Self-Hosting Architecture
 
-### 3.1 Geometry-Driven Fabric Requirement Calculation
-Never relies on hardcoded "2.5 metres for every kurti" tables. Instead:
-1. Takes the **actual generated `PatternPiece` cutting outlines** (including seam & hem allowances and cut quantities).
-2. Unfolds `cut_on_fold` pieces when single-layer layout is selected, or keeps half-width pieces pinned to the fold edge when folded-width (`fabric_width / 2`) layout is selected.
-3. Enforces fabric rules:
-   - Supported widths: `36"`, `44"`, `54"`, `58"`, `60"` (and custom width in inches/cm).
-   - **Nap / One-way print:** Locks rotation to `0°` only (no `180°` flip).
-   - **Print repeat & plaid matching:** Adds repeat-rounding buffer per matched panel.
-   - **Shrinkage & straightening allowance:** Fabric-type dependent (e.g., 5–8% cotton/rayon pre-wash allowance, 2–3% silk/linen, 0–1% polyester) — **all assumptions explicitly itemized in output**.
-4. Separates yardage by `fabric_role`: **Main fabric**, **Lining (astar)**, **Contrast/piping/border**, plus **Extra allowance** and **True cutting wastage %** (`1 - total_piece_area / total_fabric_area`).
-
-### 3.2 Cutting Layout (Marker) Engine
-- Places real piece polygons onto the fabric rectangle (`usable_width = fabric_width - 2 * selvedge`) using deterministic shelf/skyline + polygon collision checks (via Shapely) that strictly respect:
-  - Fold edge alignment for `cut_on_fold` pieces.
-  - Grainline lock (`0°` for napped/directional, `0°/180°` for non-directional, `45°` for bias).
-  - Minimum cutting clearance gap.
-- Interactive frontend controls: drag/reposition pieces, rotate only when permitted by grainline/nap rules (with clear explanation if blocked), lock individual pieces, live wastage recalculation, and printable marker sheet.
-- Optional Phase 5B plugin adapter for **Nestbolt (MIT)** for advanced true-shape irregular nesting on multi-garment batch markers.
+- **Implemented in PR #1:** Argon2id hashing, JWT access/refresh tokens, RBAC (`admin`, `tailor`, `boutique_staff`, `learner`), owner-scoped `404` customer/measurement isolation, Pydantic v2 validation, `defusedxml`, and append-only `audit_logs`.
+- **Implemented in PR #2:** GitHub Actions CI with Gitleaks full-history secret scanning, DCO 1.1 verification, and automated dependency license checks.
+- **Planned (Phases 9–10):** Production startup guard rejecting default `JWT_SECRET_KEY`, endpoint rate limiting, authenticated private export streaming, documented production `docker-compose.yml` + `.env.example` + optional `--profile local-ai` Ollama profile, and `pg_dump` backup/restore scripts.
 
 ---
 
-## 4. 1:1 True-Scale PDF & Tiling Engine (`packages/pdf-engine`)
+## 6. Community Contribution Architecture `[Planned — Phases 3–10]`
 
-Built with **ReportLab** using exact PostScript point coordinates (`1 mm = 2.834645669 pt`):
-- **Supported Exports:**
-  1. Customer Measurement Sheet (with date, units, body notes, and diagram reference).
-  2. Pattern Drafting Sheet (scaled overview + formula audit table + QC summary).
-  3. Full-Scale Cutting Pattern in **A4**, **A3**, and **A0 / Plotter** formats.
-  4. Fabric Requirement Sheet (with explicit assumptions).
-  5. Fabric Cutting Layout Sheet.
-  6. Illustrated Step-by-Step Stitching Guide.
-  7. Final Quality Inspection Checklist.
-- **Tiling Accuracy Features (A4 / A3):**
-  - 10 mm printable margin + 15 mm overlap glue tab.
-  - Column/Row grid badges (`A1`, `A2`, `B1`, `B2`...) and mini assembly map on Page 1.
-  - Corner registration crosshairs (`+`) and trim lines.
-  - **100% Scale Calibration Square:** Exact `5 cm × 5 cm` and `2 in × 2 in` box verified by automated PDF coordinate tests.
-
----
-
-## 5. AI Virtual Master Tailor & NAVIC Learning Architecture
-
-### 5.1 AI Master Tailor (`services/api/ai/`)
-- **Provider-Independent Adapter:** Supports OpenAI-compatible APIs, Anthropic, Google Gemini, and self-hosted Ollama via configuration (`LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`). Includes a deterministic **Offline Knowledge-Base Assistant** fallback when no external LLM key is configured.
-- **Grounded Context Injection:** Automatically receives the active garment, customer measurements (user-authorized session only), current pattern piece dimensions, QC warnings, and fabric calculation breakdown.
-- **Strict Tool-Calling:** All calculations (`armhole_depth`, `dart_intake`, `fabric_estimate`, `fit_troubleshooting`) execute through verified Python engine functions.
-- **Multilingual Support:** English, Hindi (Devanagari), and Hinglish—matching the user's chosen language or message language, always explaining technical terms (e.g., *armhole / muddha*, *ease / loosing*, *dart / plate*, *grainline / seedha-ultha dhaga*, *bias / ureb*) in beginner-friendly prose.
-
-### 5.2 NAVIC Mode (No-Experience Virtual Assistant for Individual Clothing)
-- Skill-level selector stored in user profile (`complete_beginner`, `basic_cutting`, `basic_stitching`, `experienced_tailor`).
-- Progressively adapts UI terminology (tooltips explaining every tailoring term in plain language) and unlocks the 14-module structured curriculum from essential tools & fabric identification through machine operation, practice seams, cutting safely, sewing complete garments, and final garment inspection—each with original SVG diagrams, time estimates, tools needed, common mistakes, and quality checkpoints.
-
----
-
-## 6. Database Schema Design (17 Core Entities, PostgreSQL 16)
-
-All tables use UUID primary keys, `created_at` / `updated_at` timestamps, and strict `owner_user_id` scoping for customer privacy.
-
-| # | Entity | Key Fields & Relationships |
-|---|---|---|
-| 1 | `users` | `id`, `email`, `password_hash` (Argon2id), `full_name`, `role` (`admin`, `tailor`, `boutique_staff`, `learner`), `skill_level` (NAVIC), `preferred_unit` (`cm`/`in`), `preferred_language` (`en`/`hi`/`hinglish`), `is_active` |
-| 2 | `customers` | `id`, `owner_user_id` (FK), `full_name`, `phone`, `email`, `gender_preference`, `age_group`, `fitting_preference`, `notes`, `is_archived` |
-| 3 | `measurements` | `id`, `customer_id` (FK), `unit_entered`, `height_mm`, `weight_kg`, `bust_mm`, `upper_bust_mm`, `under_bust_mm`, `waist_mm`, `hip_mm`, `shoulder_width_mm`, `front_neck_depth_mm`, `back_neck_depth_mm`, `armhole_mm`, `sleeve_length_mm`, `upper_arm_mm`, `elbow_mm`, `wrist_mm`, `kurti_length_mm`, `shirt_length_mm`, `salwar_length_mm`, `inseam_mm`, `outseam_mm`, `thigh_mm`, `knee_mm`, `ankle_mm`, `crotch_depth_mm`, `custom_fields_json`, `validation_warnings_json`, `notes`, `is_current` |
-| 4 | `measurement_history` | `id`, `customer_id` (FK), `measurement_id` (FK), `snapshot_json`, `changed_by_user_id`, `change_reason`, `recorded_at` |
-| 5 | `garments` | `id`, `slug`, `name`, `category` (`indian_women`, `western`, `children`), `priority_tier` (1/2/3), `difficulty_level`, `description`, `required_measurements_json`, `default_ease_json`, `verification_status` |
-| 6 | `garment_designs` | `id`, `owner_user_id`, `customer_id`, `garment_id`, `title`, `neck_style`, `sleeve_style`, `sleeve_length_style`, `garment_length_style`, `slit_style`, `fit_profile`, `waist_shape`, `dart_config_json`, `pleat_config_json`, `pocket_config_json`, `collar_style`, `cuff_style`, `border_config_json`, `embroidery_zones_json` |
-| 7 | `pattern_templates` | `id`, `garment_id`, `template_code`, `method_reference`, `active_formula_version`, `schema_json` |
-| 8 | `drafting_formulas` | `id`, `pattern_template_id`, `formula_version`, `formula_name`, `expression_doc`, `reference_source`, `verification_status`, `changelog` |
-| 9 | `pattern_versions` | `id`, `owner_user_id`, `customer_id`, `measurement_id` (FK — immutable ref), `garment_design_id` (FK), `pattern_template_id`, `formula_version`, `ease_config_json`, `seam_allowance_config_json`, `qc_report_json`, `svg_bundle_ref`, `status` |
-| 10 | `pattern_pieces` | `id`, `pattern_version_id` (FK), `piece_code`, `name`, `fabric_role`, `cut_quantity`, `cut_on_fold`, `mirror_pair`, `sew_geometry_json`, `cut_geometry_json`, `grainline_json`, `notches_json`, `annotations_json`, `area_sq_mm`, `bbox_json` |
-| 11 | `fabric_types` | `id`, `slug`, `name`, `weave_type`, `default_shrinkage_pct`, `has_nap_default`, `recommended_needle`, `recommended_seam_allowance_mm`, `beginner_notes` |
-| 12 | `fabric_calculations` | `id`, `pattern_version_id`, `fabric_type_id`, `fabric_width_mm`, `garment_count`, `has_nap`, `print_repeat_mm`, `matching_required`, `main_metres`, `lining_metres`, `contrast_metres`, `extra_allowance_metres`, `total_metres`, `wastage_pct`, `assumptions_json` |
-| 13 | `cutting_layouts` | `id`, `fabric_calculation_id`, `pattern_version_id`, `fabric_width_mm`, `used_length_mm`, `fold_mode`, `placements_json` (x, y, rotation, locked), `wastage_pct`, `svg_ref` |
-| 14 | `stitching_instructions` | `id`, `garment_id`, `step_number`, `phase` (`prep`, `cutting`, `stitching`, `finishing`, `qc`), `title`, `instructions_en`, `instructions_hi`, `instructions_hinglish`, `diagram_svg_key`, `tools_json`, `estimated_minutes`, `common_mistakes_json`, `checkpoint_text` |
-| 15 | `tutorials` | `id`, `slug`, `track` (`navic`, `garment_specific`, `technique`), `lesson_order`, `skill_level`, `title`, `content_markdown`, `diagram_svg_key`, `video_url`, `tools_json`, `estimated_minutes`, `mistakes_json`, `checkpoints_json` |
-| 16 | `orders` | `id`, `owner_user_id`, `customer_id`, `pattern_version_id`, `fabric_calculation_id`, `order_number`, `status` (`draft`, `measured`, `drafted`, `cutting`, `stitching`, `fitting`, `completed`, `delivered`), `due_date`, `price_amount`, `currency`, `notes` |
-| 17 | `exports` | `id`, `owner_user_id`, `customer_id`, `pattern_version_id`, `export_type` (`measurement_sheet`, `drafting_sheet`, `tiled_pattern`, `fabric_sheet`, `cutting_layout`, `stitching_guide`, `qc_checklist`), `paper_size` (`A4`, `A3`, `A0`), `storage_path`, `sha256`, `created_at` |
-| + | `audit_logs` | `id`, `user_id`, `action`, `resource_type`, `resource_id`, `ip_address`, `metadata_json`, `created_at` |
-
----
-
-## 7. Security, Privacy & Compliance Architecture
-
-- **Authentication:** Email/password with Argon2id hashing, short-lived JWT access tokens + HTTP-only refresh cookies, password policy & rate limiting.
-- **RBAC:** Role matrix (`admin`, `tailor`, `boutique_staff`, `learner`) enforced via FastAPI dependency guards.
-- **Customer Data Isolation:** Every API endpoint verifies `resource.owner_user_id == current_user.id` (or organization/boutique scope). Customer measurements are never publicly indexed or accessible via unauthenticated URLs.
-- **Export Authorization:** Exported PDFs are stored outside public static roots and streamed only through authenticated, ownership-checked download endpoints.
-- **Validation & Audit:** Strict Pydantic v2 schemas for all measurement/design inputs; append-only `audit_logs` on measurement reads/writes, pattern generation, and PDF exports; automated PostgreSQL `pg_dump` backup script in `infra/docker/`; built-in Privacy Policy and Terms & Conditions pages.
+1. **Git/PR Workflow (Active via `CONTRIBUTING.md` + DCO 1.1)** expanding into structured community folders in later phases:
+   - Garment templates & documented drafting formulas (`community/templates/` + `packages/pattern-engine/`) gated by automated multi-body-shape geometry & seam-matching CI tests.
+   - Physical toile/muslin validation logs (`community/validations/`, `CC-BY-SA-4.0`) using anonymized test measurements to promote blocks from `community_draft` → `math_verified` → `toile_verified`.
+   - NAVIC beginner lessons, technical SVG diagrams, and multilingual locale packs (`packages/knowledge-base/`, `CC-BY-SA-4.0`).
+2. **Strict Privacy Isolation:** Community contribution datasets are strictly public educational/template artifacts and never intersect with private customer measurement tables.

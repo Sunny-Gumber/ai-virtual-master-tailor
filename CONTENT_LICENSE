@@ -1,0 +1,42 @@
+SPDX-License-Identifier: CC-BY-SA-4.0
+
+NAVIC Content & Educational Works License Notice
+================================================
+
+This notice defines the exact directory and file scope for NAVIC's non-software
+educational and documentation works licensed under Creative Commons
+Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+
+Exact Scope Covered by CC-BY-SA-4.0
+-----------------------------------
+Unless an individual file carries a different explicit `SPDX-License-Identifier`
+header, the following paths are covered by CC BY-SA 4.0:
+
+  - `docs/**` (architecture, open-source research, project plan, risk register,
+    license documentation, and future drafting method references)
+  - `CONTENT_LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `README.md`
+  - `packages/knowledge-base/**` (planned — NAVIC beginner lessons, glossaries,
+    stitching instructions, and locale translations)
+  - `community/tutorials/**` and `community/validations/**` (planned —
+    community tutorials, original SVG diagrams, and toile validation reports)
+
+Boundary With Executable Source Code
+------------------------------------
+- Executable application source code (`apps/**`, `services/**`, `infra/**`,
+  `scripts/**`, `.github/**`) is licensed under GNU AGPL-3.0-or-later
+  (see root `LICENSE` and `LICENSES/AGPL-3.0-or-later.txt`).
+- Standalone core libraries (`packages/pattern-engine/**`,
+  `packages/fabric-engine/**`, `packages/pdf-engine/**`, planned for
+  Phases 3-9) will carry explicit `SPDX-License-Identifier: LGPL-3.0-or-later`
+  headers and notices referencing `LICENSES/LGPL-3.0-or-later.txt` and its
+  companion `LICENSES/GPL-3.0-or-later.txt`.
+- Because CC BY-SA 4.0 is one-way compatible with GPLv3 and not automatically
+  two-way compatible with AGPL-3.0, CC BY-SA 4.0 educational content must stay
+  separated in data/content files and must not be merged into AGPL-3.0 or
+  LGPL-3.0 source code modules.
+
+Full Verbatim Legal Text
+------------------------
+The full verbatim legal text of CC BY-SA 4.0 is stored in this repository at
+`LICENSES/CC-BY-SA-4.0.txt` and published officially at:
+https://creativecommons.org/licenses/by-sa/4.0/legalcode

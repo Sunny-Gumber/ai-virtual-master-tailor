@@ -1,0 +1,44 @@
+Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+=======================================================================
+
+This license applies to NAVIC's educational and non-software creative works,
+including:
+
+- Documentation and drafting method references under `docs/`
+- NAVIC beginner learning lessons, tailoring glossaries, and stitching guides
+  under `packages/knowledge-base/` and `community/`
+- Original anatomical measurement diagrams and technical SVG stitching
+  illustrations
+- Community-contributed translations and physical toile/muslin validation
+  reports
+
+License Summary (Not a Substitute for the Legal Code)
+-----------------------------------------------------
+You are free to:
+- Share: copy and redistribute the material in any medium or format for any
+  purpose, even commercially.
+- Adapt: remix, transform, and build upon the material for any purpose, even
+  commercially.
+
+Under the following terms:
+- Attribution: You must give appropriate credit to the NAVIC project and the
+  respective tailoring/educational contributors, provide a link to the license,
+  and indicate if changes were made.
+- ShareAlike: If you remix, transform, or build upon the material, you must
+  distribute your contributions under the same license (CC BY-SA 4.0) as the
+  original.
+- No additional restrictions: You may not apply legal terms or technological
+  measures that legally restrict others from doing anything the license permits.
+
+Full Legal Text
+---------------
+The authoritative full legal code of the Creative Commons Attribution-ShareAlike
+4.0 International Public License is available at:
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Source Code Licensing Note
+--------------------------
+All software source code in this repository is licensed separately under the
+GNU Affero General Public License v3.0 or later (see `LICENSE`), with standalone
+core engine libraries under `packages/` licensed under GNU LGPL-3.0-or-later as
+documented in `docs/OPEN_SOURCE_LICENSES.md`.

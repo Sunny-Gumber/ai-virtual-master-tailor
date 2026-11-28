@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #faf7f2;
+    color: #2a2520;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: #faf7f2;
+    background-image: radial-gradient(rgba(181, 125, 36, 0.06) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  .atelier-card {
+    @apply rounded-2xl border border-linen-300 bg-white shadow-[0_2px_10px_rgba(27,49,76,0.04)];
+  }
+
+  .atelier-input {
+    @apply min-h-[44px] w-full rounded-xl border border-linen-300 bg-linen-50 px-3.5 py-2.5 text-sm text-[#2A2520] placeholder:text-[#8A7F73] transition-colors focus:border-sindoor-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sindoor-600/15;
+  }
+
+  .atelier-btn-primary {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-sindoor-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-sindoor-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .atelier-btn-secondary {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-linen-300 bg-white px-4 py-2.5 text-sm font-semibold text-indigoTailor-800 transition-colors hover:bg-linen-100 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55;
+  }
+}

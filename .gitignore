@@ -18,6 +18,8 @@ node_modules/
 .next/
 out/
 .turbo/
+*.tsbuildinfo
+next-env.d.ts
 npm-debug.log*
 pnpm-debug.log*
 yarn-error.log*

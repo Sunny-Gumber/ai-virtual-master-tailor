@@ -3,13 +3,25 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Ruler, Scissors, Settings, ShieldCheck, SlidersHorizontal, Users } from "lucide-react";
+import {
+  GraduationCap,
+  LogOut,
+  MessageSquareHeart,
+  Ruler,
+  Scissors,
+  Settings,
+  ShieldCheck,
+  SlidersHorizontal,
+  Users,
+} from "lucide-react";
 import { useAuth } from "./AuthContext";
 
 const NAV_ITEMS = [
   { href: "/studio", label: "Cut & Stitch", icon: Scissors },
+  { href: "/learn", label: "Learn", icon: GraduationCap },
+  { href: "/assistant", label: "AI Tailor", icon: MessageSquareHeart },
   { href: "/customers", label: "Customers", icon: Users },
-  { href: "/custom-fields", label: "Custom Fields", icon: SlidersHorizontal },
+  { href: "/custom-fields", label: "Custom Fields", icon: SlidersHorizontal, desktopOnly: true },
   { href: "/settings", label: "Profile", icon: Settings },
 ];
 
@@ -139,15 +151,15 @@ export function AppShell({
           aria-label="Mobile Navigation"
           className="fixed bottom-0 left-0 right-0 z-30 border-t border-linen-300 bg-white/95 backdrop-blur md:hidden"
         >
-          <div className="grid grid-cols-4">
-            {NAV_ITEMS.map((item) => {
+          <div className="grid grid-cols-5">
+            {NAV_ITEMS.filter((item) => !item.desktopOnly).map((item) => {
               const Icon = item.icon;
               const active = pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex min-h-[58px] flex-col items-center justify-center gap-1 text-[11px] font-semibold ${
+                  className={`flex min-h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-semibold ${
                     active ? "text-sindoor-600" : "text-[#665D54]"
                   }`}
                 >

@@ -30,6 +30,8 @@ class DesignOptions:
     standard_seam_allowance_mm: float = 12.7  # 0.5 in shoulder/armhole/waist
     hem_allowance_mm: float = 38.1  # 1.5 in hem turn
     include_lining: bool = False
+    panel_count: int = 12  # 8 | 12 | 16 kalis for Anarkali & Lehenga
+    churi_length_mm: float = 254.0  # 10 in ankle gathers extension for Churidar
 
 
 @dataclass

@@ -54,7 +54,8 @@ def db_session(pg_engine) -> Generator[Session, None, None]:
         # Clean all application tables before each test for full isolation
         session.execute(
             text(
-                "TRUNCATE TABLE pattern_runs, audit_logs, measurement_history, measurement_records, "
+                "TRUNCATE TABLE assistant_messages, user_ai_settings, lesson_progress, "
+                "pattern_runs, audit_logs, measurement_history, measurement_records, "
                 "custom_field_definitions, customers, users RESTART IDENTITY CASCADE"
             )
         )

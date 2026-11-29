@@ -23,6 +23,8 @@ class DesignOptionsInput(BaseModel):
     side_seam_allowance_in: float = Field(default=1.5, ge=0.5, le=2.5)
     hem_allowance_in: float = Field(default=1.5, ge=0.5, le=3.0)
     include_lining: bool = False
+    panel_count: Literal[8, 12, 16] = 12
+    churi_length_in: float = Field(default=10.0, ge=6.0, le=18.0)
 
 
 class FabricConfigInput(BaseModel):

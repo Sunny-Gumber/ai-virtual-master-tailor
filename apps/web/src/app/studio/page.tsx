@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   BookOpen,
@@ -10,8 +11,10 @@ import {
   Download,
   FileText,
   Layers,
+  MessageSquareHeart,
   Ruler,
   Scissors,
+  Search,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -42,9 +45,18 @@ const DEFAULT_SAMPLE_IN: Record<string, string> = {
   shoulder_width: "14.5",
   upper_arm: "12",
   wrist: "6.5",
+  thigh: "22.5",
+  knee: "15",
+  outseam: "40",
+  neck_round: "14.5",
   kurti_length: "42",
   shirt_length: "14.5",
   salwar_length: "39",
+  lehenga_length: "41",
+  skirt_length: "26",
+  dress_length: "42",
+  dupatta_length: "94",
+  dupatta_width: "40",
   ankle: "9",
   crotch_depth: "10.5",
   front_neck_depth: "6.5",
@@ -57,6 +69,8 @@ export default function CutAndStitchStudioPage() {
 
   const [step, setStep] = useState<WizardStep>(1);
   const [garments, setGarments] = useState<GarmentCatalogItem[]>([]);
+  const [categoryFilter, setCategoryFilter] = useState<"all" | "indian_womens" | "western">("all");
+  const [searchTerm, setSearchTerm] = useState("");
   const [fabricTypes, setFabricTypes] = useState<FabricTypeOption[]>([]);
   const [widths, setWidths] = useState<number[]>([36, 44, 54, 58, 60]);
   const [fieldCatalog, setFieldCatalog] = useState<Record<string, MeasurementFieldSpec>>({});
@@ -74,6 +88,7 @@ export default function CutAndStitchStudioPage() {
   const [flareLevel, setFlareLevel] = useState("classic");
   const [pleatStyle, setPleatStyle] = useState("simple");
   const [hookSide, setHookSide] = useState("front_hook");
+  const [panelCount, setPanelCount] = useState<8 | 12 | 16>(12);
   const [includeLining, setIncludeLining] = useState(false);
 
   const [fabricWidthIn, setFabricWidthIn] = useState<number>(44);
@@ -100,8 +115,26 @@ export default function CutAndStitchStudioPage() {
     [garments, garmentCode],
   );
 
+  const filteredGarments = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return garments.filter((g) => {
+      if (categoryFilter !== "all" && g.category !== categoryFilter) return false;
+      if (!q) return true;
+      return (
+        g.name.toLowerCase().includes(q) ||
+        g.hindi_name.toLowerCase().includes(q) ||
+        g.description.toLowerCase().includes(q)
+      );
+    });
+  }, [garments, categoryFilter, searchTerm]);
+
   useEffect(() => {
     if (!user) return;
+    const params = new URLSearchParams(window.location.search);
+    const gParam = params.get("garment");
+    if (gParam) {
+      setGarmentCode(gParam);
+    }
     setUnit(user.preferred_unit);
     if (user.preferred_unit === "cm") {
       setDimVals(convertRecordStrings(DEFAULT_SAMPLE_IN, "in", "cm"));
@@ -200,6 +233,7 @@ export default function CutAndStitchStudioPage() {
         pleat_style: garmentCode === "patiala_salwar" && pleatStyle === "simple" ? "full_patiala" : pleatStyle,
         hook_side: hookSide,
         include_lining: includeLining,
+        panel_count: panelCount,
       },
       fabric_config: {
         fabric_width_inches: fabricWidthIn,
@@ -339,11 +373,51 @@ export default function CutAndStitchStudioPage() {
         {step === 1 && (
           <div className="space-y-6">
             <div>
-              <h2 className="font-serif text-lg font-bold text-indigoTailor-900">
-                What do you want to cut &amp; stitch?
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-serif text-lg font-bold text-indigoTailor-900">
+                  What do you want to cut &amp; stitch? ({garments.length} Designs)
+                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex rounded-xl border border-linen-300 bg-white p-1 text-xs font-bold">
+                    {[
+                      { id: "all" as const, label: `All (${garments.length})` },
+                      {
+                        id: "indian_womens" as const,
+                        label: `Indian Ladies' (${garments.filter((g) => g.category === "indian_womens").length})`,
+                      },
+                      {
+                        id: "western" as const,
+                        label: `Western (${garments.filter((g) => g.category === "western").length})`,
+                      },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setCategoryFilter(tab.id)}
+                        className={`rounded-lg px-3 py-1.5 transition-colors ${
+                          categoryFilter === tab.id
+                            ? "bg-indigoTailor-800 text-white"
+                            : "text-[#574E45] hover:bg-linen-100"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8A7F73]" />
+                    <input
+                      type="text"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      placeholder="Search kurti, lehenga, shirt…"
+                      className="atelier-input h-9 pl-8 text-xs sm:w-56"
+                    />
+                  </div>
+                </div>
+              </div>
               <div className="mt-3 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                {garments.map((g) => {
+                {filteredGarments.map((g) => {
                   const selected = g.code === garmentCode;
                   return (
                     <button
@@ -354,6 +428,19 @@ export default function CutAndStitchStudioPage() {
                         setGarmentCode(g.code);
                         if (g.code === "patiala_salwar") setPleatStyle("full_patiala");
                         if (g.code === "simple_salwar") setPleatStyle("simple");
+                        if (g.code === "lehenga") setPanelCount(16);
+                        if (g.code === "anarkali_suit") setPanelCount(12);
+                        if (g.code === "womens_shirt" || g.code === "mens_shirt") {
+                          setDimVals((prev) => ({
+                            ...prev,
+                            shirt_length: unit === "in" ? "27" : "68.5",
+                          }));
+                        } else if (g.code === "saree_blouse" || g.code === "princess_cut_blouse") {
+                          setDimVals((prev) => ({
+                            ...prev,
+                            shirt_length: unit === "in" ? "14.5" : "37",
+                          }));
+                        }
                       }}
                       className={`atelier-card flex flex-col justify-between p-4 text-left transition-all ${
                         selected
@@ -438,11 +525,25 @@ export default function CutAndStitchStudioPage() {
                   )}
                   {supports("flare_level") && (
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-indigoTailor-900">A-Line Flare Width</label>
+                      <label className="mb-1 block text-xs font-semibold text-indigoTailor-900">Flare Fullness</label>
                       <select value={flareLevel} onChange={(e) => setFlareLevel(e.target.value)} className="atelier-input">
-                        <option value="subtle">Subtle Flare (+12 in total)</option>
-                        <option value="classic">Classic A-Line (+20 in total)</option>
-                        <option value="generous">Generous Flare (+28 in total)</option>
+                        <option value="subtle">Subtle Flare</option>
+                        <option value="classic">Classic Flare</option>
+                        <option value="generous">Generous Flare</option>
+                      </select>
+                    </div>
+                  )}
+                  {supports("panel_count") && (
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-indigoTailor-900">Kali Panel Count</label>
+                      <select
+                        value={panelCount}
+                        onChange={(e) => setPanelCount(Number(e.target.value) as 8 | 12 | 16)}
+                        className="atelier-input"
+                      >
+                        <option value={8}>8 Kalis (Subtle Swirl)</option>
+                        <option value={12}>12 Kalis (Classic Anarkali)</option>
+                        <option value={16}>16 Kalis (Grand Festive Flare)</option>
                       </select>
                     </div>
                   )}
@@ -968,18 +1069,27 @@ export default function CutAndStitchStudioPage() {
               </div>
             </div>
 
-            <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-between">
+            <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               <button type="button" onClick={() => setStep(2)} className="atelier-btn-secondary">
                 ← Adjust Dimensions
               </button>
-              <button
-                type="button"
-                id="btn-step3-to-guide"
-                onClick={() => setStep(4)}
-                className="atelier-btn-primary sm:px-8"
-              >
-                Next: Step-by-Step Cutting &amp; Stitching Guide →
-              </button>
+              <div className="flex flex-wrap gap-2.5">
+                <Link
+                  href={result.run_id ? `/assistant?run=${result.run_id}` : "/assistant"}
+                  className="atelier-btn-secondary text-xs"
+                >
+                  <MessageSquareHeart className="h-4 w-4 text-sindoor-600" />
+                  Ask AI Master Tailor About This Design
+                </Link>
+                <button
+                  type="button"
+                  id="btn-step3-to-guide"
+                  onClick={() => setStep(4)}
+                  className="atelier-btn-primary sm:px-8"
+                >
+                  Next: Step-by-Step Cutting &amp; Stitching Guide →
+                </button>
+              </div>
             </div>
           </div>
         )}

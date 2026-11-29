@@ -18,6 +18,9 @@ def test_alembic_upgrade_downgrade_roundtrip(pg_engine):
         "custom_field_definitions",
         "audit_logs",
         "pattern_runs",
+        "lesson_progress",
+        "user_ai_settings",
+        "assistant_messages",
     }
 
     # Ensure upgraded state has all expected tables & separated measurement columns

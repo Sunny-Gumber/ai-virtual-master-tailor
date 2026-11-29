@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# NAVIC — Virtual Master Tailor
+# Tuned for lightweight self-hosting (Vultr 0.5 vCPU / 512MB–1GB RAM VMs & home Wi-Fi laptops).
+#
+# Quick start (HTTP on port 80 or 3000):
+#   docker compose up -d --build
+#
+# Optional automatic Let's Encrypt HTTPS (for mobile PWA install with a domain or nip.io):
+#   NAVIC_DOMAIN=your-domain.com docker compose --profile https up -d --build
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-master_tailor}
+      POSTGRES_USER: ${POSTGRES_USER:-tailor}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_dev_password}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - effective_cache_size=128MB
+      - -c
+      - max_connections=25
+    volumes:
+      - navic_pgdata:/var/lib/postgresql/data
+    mem_limit: 192m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tailor} -d ${POSTGRES_DB:-master_tailor}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tailor}:${POSTGRES_PASSWORD:-change_me_local_dev_password}@db:5432/${POSTGRES_DB:-master_tailor}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev_only_local_secret_change_before_public_deploy_min_32_chars}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        INTERNAL_API_URL: http://api:8000
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      INTERNAL_API_URL: http://api:8000
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    mem_limit: 256m
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment:
+      NAVIC_DOMAIN: ${NAVIC_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - navic_caddy_data:/data
+      - navic_caddy_config:/config
+    mem_limit: 64m
+
+volumes:
+  navic_pgdata:
+  navic_caddy_data:
+  navic_caddy_config:

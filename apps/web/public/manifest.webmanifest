@@ -1,0 +1,17 @@
+{
+  "name": "NAVIC — Virtual Master Tailor",
+  "short_name": "NAVIC Tailor",
+  "description": "Open-source tailoring studio: raw cloth to exact cutting shapes, 1:1 printable PDFs, 14-lesson academy, and offline Master Tailor.",
+  "start_url": "/studio",
+  "display": "standalone",
+  "background_color": "#FAF6F0",
+  "theme_color": "#9E3A26",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

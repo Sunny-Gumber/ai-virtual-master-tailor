@@ -21,16 +21,56 @@ Our long-term goal is to enable anyone—complete beginners, home-based tailors,
 
 ---
 
+## Quick Start — Mobile Access on a Vultr 0.5 vCPU VM or Home Wi-Fi
+
+NAVIC is tuned to run smoothly in **~220–280 MB total RAM** (Next.js standalone + single-worker FastAPI + memory-tuned PostgreSQL 16), making it ideal for an entry-level **Vultr 0.5 vCPU (512 MB–1 GB RAM)** VM or a home laptop.
+
+### Option A: One-Command Deploy on Your Vultr 0.5 vCPU VM (Mobile Access Anywhere on 4G/5G)
+
+SSH into your Ubuntu/Debian Vultr VM and run:
+
+```bash
+git clone https://github.com/Sunny-Gumber/ai-virtual-master-tailor.git
+cd ai-virtual-master-tailor
+bash scripts/deploy_vultr.sh
+```
+
+What [`scripts/deploy_vultr.sh`](scripts/deploy_vultr.sh) does automatically:
+1. Creates a **2 GB swapfile** if RAM ≤ 2 GB so the Next.js build never runs out of memory on 512 MB–1 GB VMs.
+2. Installs Docker Engine if missing.
+3. Generates strong random `POSTGRES_PASSWORD` and `JWT_SECRET_KEY` secrets in `.env`.
+4. Starts PostgreSQL 16 (auto-migrated via Alembic), FastAPI + all 4 NAVIC engines, and Next.js standalone on port `80`.
+5. Prints your mobile URL (`http://<YOUR-VULTR-IP>`).
+
+**Want automatic free HTTPS + "Add to Home Screen" mobile app icon?** Point a domain (or use free `<YOUR-IP-WITH-DASHES>.nip.io`) and run:
+
+```bash
+NAVIC_DOMAIN=your-domain.com bash scripts/deploy_vultr.sh
+```
+
+### Option B: Run on Your Laptop & Open on Your Phone Over Home Wi-Fi
+
+```bash
+git clone https://github.com/Sunny-Gumber/ai-virtual-master-tailor.git
+cd ai-virtual-master-tailor
+docker compose up -d --build
+```
+
+Then open `http://<YOUR-LAPTOP-WIFI-IP>:3000` in Chrome or Safari on your phone (connected to the same Wi-Fi).
+
+---
+
 ## Current Implementation Status (Implemented vs. Planned)
 
 | Phase / Track | Current Status | Location |
 |---|---|---|
 | **Phase 1:** Open-source research, architecture, schema design, risk register | **Implemented on `main`** | `docs/` |
-| **Phase 2:** Monorepo scaffold (`apps/web`, `services/api`), PostgreSQL 16 + Alembic migration, Argon2id/JWT auth, RBAC, Customer & Measurement Studio (4-part separation, in/cm, Front/Back/Side SVG diagrams, warnings, history diffs, custom fields, `.vit` XML) | **Implemented — Open for Review in PR #1** *(not yet merged to `main`)* | Branch `feat/phase-2-measurement-studio` |
-| **Open-Source Strategy, Licensing & CI:** `AGPL-3.0`/`LGPL-3.0`/`CC-BY-SA-4.0` texts, DCO 1.1, GitHub Actions CI (Gitleaks, license/DCO checks, backend/frontend CI) | **Open for Review in PR #2** *(not yet merged to `main`)* | Branch `docs/navic-open-source-strategy` |
-| **Phases 3–5:** Parametric pattern engine, garment library, fabric calculator, grainline-safe cutting layout | **Planned (Not Started)** | Future `packages/pattern-engine/`, `packages/fabric-engine/` |
-| **Phases 6–9:** Visual stitching library, NAVIC 14-lesson mode, optional AI / offline assistant, 1:1 tiled PDF engine | **Planned (Not Started)** | Future `packages/knowledge-base/`, `packages/pdf-engine/` |
-| **Phase 10:** Production self-hosting Docker package, Order Management, Community Contribution Portal | **Planned (Not Started)** | Future `infra/docker/`, `community/` |
+| **Open-Source Licensing & CI:** `AGPL-3.0`/`LGPL-3.0`/`CC-BY-SA-4.0` texts, DCO 1.1, GitHub Actions CI (Gitleaks, license/DCO checks, PostgreSQL 16 backend CI, Next.js frontend CI) | **Implemented on `main`** (PR #2) | `LICENSES/`, `.github/` |
+| **Phase 2:** Monorepo (`apps/web`, `services/api`), PostgreSQL 16 + Alembic, Argon2id/JWT auth, RBAC, Customer & Measurement Studio (4-part ease separation, in/cm, Front/Back/Side SVG diagrams, warnings, history diffs, `.vit` XML) | **Implemented on `main`** (PR #1) | `apps/web/`, `services/api/` |
+| **Phase 3:** Standalone `LGPL-3.0` Pattern, Fabric & 1:1 PDF Engines + 4-Step Raw-Cloth-to-Finished-Garment Cut & Stitch Studio | **Implemented on `main`** (PR #3) | `packages/{pattern,fabric,pdf}-engine/`, `apps/web/src/app/studio/` |
+| **Phase 4:** Full 18-Garment Library (13 Indian Ladies' + 5 Western), 14-Lesson Beginner Tailoring Academy (`/learn`), Free Offline + Optional Local Ollama AI Master Tailor (`/assistant`) | **Implemented on `main`** (PR #4) | `packages/pattern-engine/`, `packages/knowledge-base/`, `apps/web/src/app/{learn,assistant}/` |
+| **Self-Hosting & Mobile Deployment:** Vultr 0.5 vCPU tuned `docker-compose.yml`, standalone Dockerfiles, automatic HTTPS Caddy profile, PWA manifest, and one-command installer | **Implemented (PR #5)** | `docker-compose.yml`, `infra/docker/`, `scripts/deploy_vultr.sh` |
+| **Future Community Track:** Physical toile verification workflow, community template submissions, and multi-language translations | **Planned** | Future `community/` |
 
 ---
 

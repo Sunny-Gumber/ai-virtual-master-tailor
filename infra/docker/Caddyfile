@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Automatic Let's Encrypt HTTPS reverse proxy for NAVIC mobile access.
+# Set NAVIC_DOMAIN in .env (e.g. tailor.yourdomain.com or 1-2-3-4.nip.io).
+
+{$NAVIC_DOMAIN:localhost} {
+    encode gzip zstd
+    reverse_proxy web:3000
+}
